@@ -66,9 +66,9 @@ function ensureMapInitialized() {
     container,
     style: 'mapbox://styles/mapbox/streets-v12',
     center: VILLAGE_CENTER,
-    zoom: 15.65,
-    minZoom: 14.8,
-    maxZoom: 19.5,
+    zoom: 15.5,
+    minZoom: 13.6,
+    maxZoom: 20,
     maxBounds: VILLAGE_MAX_BOUNDS,
     pitch: 0,
     bearing: 0,
@@ -115,18 +115,18 @@ function ensureMapInitialized() {
       },
     });
 
-    // Translucent dark tint over all areas outside UCLA Hill
+    // Subtle dark tint over all areas outside UCLA Hill
     mapInstance.addLayer({
       id: 'ucla-hill-mask-fill',
       type: 'fill',
       source: 'ucla-hill-mask',
       paint: {
-        'fill-color': '#1e2733',
-        'fill-opacity': 0.36,
+        'fill-color': '#243040',
+        'fill-opacity': 0.22,
       },
     });
 
-    // Subtle soft shadow behind the white UCLA Hill border
+    // Very soft, subtle shadow behind the white UCLA Hill border
     mapInstance.addLayer({
       id: 'ucla-hill-border-shadow',
       type: 'line',
@@ -137,9 +137,9 @@ function ensureMapInitialized() {
       },
       paint: {
         'line-color': '#1e2733',
-        'line-width': 7.5,
-        'line-opacity': 0.18,
-        'line-blur': 2,
+        'line-width': 6,
+        'line-opacity': 0.08,
+        'line-blur': 3,
       },
     });
 
@@ -154,8 +154,8 @@ function ensureMapInitialized() {
       },
       paint: {
         'line-color': '#ffffff',
-        'line-width': 4.5,
-        'line-opacity': 0.96,
+        'line-width': 3.5,
+        'line-opacity': 0.92,
       },
     });
 
@@ -392,7 +392,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
       } else {
         map.flyTo({
           center: VILLAGE_CENTER,
-          zoom: 15.65,
+          zoom: 15.5,
           bearing: 0,
           pitch: 0,
           padding: { top: 140, bottom: 96, left: 0, right: 0 },

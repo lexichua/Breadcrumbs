@@ -3,29 +3,29 @@ import { ASSETS } from './assets.js';
 export const VILLAGE_CENTER = [-118.4508, 34.0725];
 export const USER_LOCATION = [-118.4512, 34.0708]; // Dykstra Hall / De Neve Dr
 
-// Soft panning bounds around UCLA Hill so users can see the dimmed border without getting lost
+// Soft panning bounds around UCLA / Westwood matching the wider zoom cap
 export const VILLAGE_MAX_BOUNDS = [
-  [-118.4635, 34.0615], // Southwest
-  [-118.4380, 34.0835], // Northeast
+  [-118.478, 34.050], // Southwest
+  [-118.422, 34.094], // Northeast
 ];
 
-// Real street-aligned perimeter of UCLA Hill (Sunset Blvd, Charles E Young Dr W, Gayley Ave, Veteran Ave)
+// Generous UCLA Hill / LA28 Olympic Village perimeter (Sunset Blvd, Westwood Plaza edge, Strathmore/Gayley, Veteran Ave)
 export const UCLA_HILL_BOUNDARY = [
-  [-118.4552, 34.0752], // Sunset Blvd & Veteran Ave
-  [-118.4538, 34.0764], // Sunset Blvd north of Hedrick
-  [-118.4516, 34.0765], // Sunset Blvd north of Sunset Canyon
-  [-118.4494, 34.0759], // Sunset Blvd & Bellagio / De Neve Dr N
-  [-118.4480, 34.0748], // Sunset Blvd & Charles E Young Dr N
-  [-118.4482, 34.0735], // Charles E Young Dr W east of Sunset Village
-  [-118.4483, 34.0722], // Charles E Young Dr W east of Drake Stadium
-  [-118.4486, 34.0708], // Bruin Walk & De Neve Plaza
-  [-118.4491, 34.0695], // Charles E Young Dr W & Gayley Ave
-  [-118.4503, 34.0694], // Gayley Ave south of De Neve Commons
-  [-118.4522, 34.0697], // Gayley Ave & Landfair Ave
-  [-118.4544, 34.0707], // Gayley Ave & Veteran Ave
-  [-118.4548, 34.0722], // Veteran Ave west of Saxon Suites
-  [-118.4550, 34.0738], // Veteran Ave west of Rieber / Hedrick
-  [-118.4552, 34.0752], // Close ring
+  [-118.4572, 34.0762], // Sunset Blvd & Veteran Ave (NW)
+  [-118.4548, 34.0776], // Sunset Blvd north of Hitch / Hedrick
+  [-118.4516, 34.0778], // Sunset Blvd north of Sunset Canyon
+  [-118.4484, 34.0771], // Sunset Blvd & Bellagio Dr
+  [-118.4460, 34.0755], // Sunset Blvd & Charles E Young Dr N (NE)
+  [-118.4458, 34.0736], // East of Sunset Village / Covel
+  [-118.4459, 34.0718], // East of Drake Stadium / Bruin Walk
+  [-118.4465, 34.0698], // Westwood Plaza / Pauley edge
+  [-118.4478, 34.0680], // Gayley & Strathmore / De Neve SE
+  [-118.4504, 34.0676], // South of Tom Bradley & De Neve Commons
+  [-118.4532, 34.0682], // Gayley Ave & Landfair Ave
+  [-118.4562, 34.0696], // Gayley Ave & Veteran Ave (SW)
+  [-118.4568, 34.0718], // Veteran Ave west of Saxon Suites
+  [-118.4571, 34.0742], // Veteran Ave west of Rieber / Hedrick
+  [-118.4572, 34.0762], // Close ring
 ];
 
 export const CATEGORY_META = {
