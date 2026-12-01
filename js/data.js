@@ -3,6 +3,31 @@ import { ASSETS } from './assets.js';
 export const VILLAGE_CENTER = [-118.4508, 34.0725];
 export const USER_LOCATION = [-118.4512, 34.0708]; // Dykstra Hall / De Neve Dr
 
+// Soft panning bounds around UCLA Hill so users can see the dimmed border without getting lost
+export const VILLAGE_MAX_BOUNDS = [
+  [-118.4635, 34.0615], // Southwest
+  [-118.4380, 34.0835], // Northeast
+];
+
+// Real street-aligned perimeter of UCLA Hill (Sunset Blvd, Charles E Young Dr W, Gayley Ave, Veteran Ave)
+export const UCLA_HILL_BOUNDARY = [
+  [-118.4552, 34.0752], // Sunset Blvd & Veteran Ave
+  [-118.4538, 34.0764], // Sunset Blvd north of Hedrick
+  [-118.4516, 34.0765], // Sunset Blvd north of Sunset Canyon
+  [-118.4494, 34.0759], // Sunset Blvd & Bellagio / De Neve Dr N
+  [-118.4480, 34.0748], // Sunset Blvd & Charles E Young Dr N
+  [-118.4482, 34.0735], // Charles E Young Dr W east of Sunset Village
+  [-118.4483, 34.0722], // Charles E Young Dr W east of Drake Stadium
+  [-118.4486, 34.0708], // Bruin Walk & De Neve Plaza
+  [-118.4491, 34.0695], // Charles E Young Dr W & Gayley Ave
+  [-118.4503, 34.0694], // Gayley Ave south of De Neve Commons
+  [-118.4522, 34.0697], // Gayley Ave & Landfair Ave
+  [-118.4544, 34.0707], // Gayley Ave & Veteran Ave
+  [-118.4548, 34.0722], // Veteran Ave west of Saxon Suites
+  [-118.4550, 34.0738], // Veteran Ave west of Rieber / Hedrick
+  [-118.4552, 34.0752], // Close ring
+];
+
 export const CATEGORY_META = {
   services: {
     label: 'Services',

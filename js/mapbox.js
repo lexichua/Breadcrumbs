@@ -1,5 +1,11 @@
 import { ASSETS } from './assets.js';
-import { CATEGORY_META, VILLAGE_CENTER, USER_LOCATION } from './data.js';
+import {
+  CATEGORY_META,
+  VILLAGE_CENTER,
+  USER_LOCATION,
+  VILLAGE_MAX_BOUNDS,
+  UCLA_HILL_BOUNDARY,
+} from './data.js';
 import { getDestination } from './state.js';
 
 const STORAGE_KEY = 'breadcrumbs_mapbox_token';
@@ -60,7 +66,10 @@ function ensureMapInitialized() {
     container,
     style: 'mapbox://styles/mapbox/streets-v12',
     center: VILLAGE_CENTER,
-    zoom: 15.85,
+    zoom: 15.65,
+    minZoom: 14.8,
+    maxZoom: 19.5,
+    maxBounds: VILLAGE_MAX_BOUNDS,
     pitch: 0,
     bearing: 0,
     attributionControl: false,
@@ -74,6 +83,82 @@ function ensureMapInitialized() {
 
   mapInstance.on('load', () => {
     mapLoaded = true;
+
+    // Inverted spotlight mask: darkens everything outside UCLA Hill
+    const outerWorldRing = [
+      [-119.5, 33.2],
+      [-117.4, 33.2],
+      [-117.4, 35.0],
+      [-119.5, 35.0],
+      [-119.5, 33.2],
+    ];
+
+    mapInstance.addSource('ucla-hill-mask', {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [outerWorldRing, UCLA_HILL_BOUNDARY],
+        },
+      },
+    });
+
+    mapInstance.addSource('ucla-hill-outline', {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        geometry: {
+          type: 'LineString',
+          coordinates: UCLA_HILL_BOUNDARY,
+        },
+      },
+    });
+
+    // Translucent dark tint over all areas outside UCLA Hill
+    mapInstance.addLayer({
+      id: 'ucla-hill-mask-fill',
+      type: 'fill',
+      source: 'ucla-hill-mask',
+      paint: {
+        'fill-color': '#1e2733',
+        'fill-opacity': 0.36,
+      },
+    });
+
+    // Subtle soft shadow behind the white UCLA Hill border
+    mapInstance.addLayer({
+      id: 'ucla-hill-border-shadow',
+      type: 'line',
+      source: 'ucla-hill-outline',
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': '#1e2733',
+        'line-width': 7.5,
+        'line-opacity': 0.18,
+        'line-blur': 2,
+      },
+    });
+
+    // Crisp white service-area outline tracing UCLA Hill
+    mapInstance.addLayer({
+      id: 'ucla-hill-border-white',
+      type: 'line',
+      source: 'ucla-hill-outline',
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': '#ffffff',
+        'line-width': 4.5,
+        'line-opacity': 0.96,
+      },
+    });
+
     // Empty GeoJSON route source for Active Navigation walking path
     mapInstance.addSource('nav-route', {
       type: 'geojson',
@@ -307,7 +392,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
       } else {
         map.flyTo({
           center: VILLAGE_CENTER,
-          zoom: 15.85,
+          zoom: 15.65,
           bearing: 0,
           pitch: 0,
           padding: { top: 140, bottom: 96, left: 0, right: 0 },
