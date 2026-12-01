@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Breadcrumbs — Official LA28 Village Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="workspace-stage">
+    <!-- Subtle Desktop Prototype Navigator (hidden on mobile screens) -->
+    <aside class="prototype-rail" id="prototype-rail" aria-label="Prototype Screen Navigator">
+      <div class="rail-header">
+        <div class="rail-brand">
+          <span class="rail-crumb-dot"></span>
+          <span>BREADCRUMBS</span>
+        </div>
+        <span class="rail-sub">LA28 Village Prototype</span>
+      </div>
+
+      <div class="rail-mode-card">
+        <span class="rail-label">Active Role</span>
+        <div class="role-segment" role="group" aria-label="User Role">
+          <button class="role-btn active" data-role="athlete" id="role-athlete-btn">Athlete</button>
+          <button class="role-btn" data-role="admin" id="role-admin-btn">Admin</button>
+        </div>
+        <p class="rail-hint" id="role-hint">Breadcrumbs tab opens Crowdsource flow</p>
+      </div>
+
+      <nav class="rail-sections" id="rail-sections">
+        <div class="rail-group">
+          <span class="rail-label">1. Onboarding</span>
+          <button class="rail-nav-btn" data-jump="splash">Splash Screen</button>
+          <button class="rail-nav-btn" data-jump="language">Language Picker</button>
+          <button class="rail-nav-btn" data-jump="signin">Sign In</button>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">2. Map &amp; Navigation</span>
+          <button class="rail-nav-btn" data-jump="map">Village Map (All)</button>
+          <button class="rail-nav-btn" data-jump="map-services">Filter: Services</button>
+          <button class="rail-nav-btn" data-jump="map-preview">Nike Lounge Preview</button>
+          <button class="rail-nav-btn" data-jump="nav-active">Active Navigation</button>
+          <button class="rail-nav-btn" data-jump="nav-crumb-0">Breadcrumb 1 / 2 / 3</button>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">3. Admin Creation</span>
+          <button class="rail-nav-btn" data-jump="admin-config">Configuration</button>
+          <button class="rail-nav-btn" data-jump="admin-destinations">Choose Destination</button>
+          <button class="rail-nav-btn" data-jump="create-map-admin">Place on Map</button>
+          <button class="rail-nav-btn" data-jump="create-camera">Take Photo</button>
+          <button class="rail-nav-btn" data-jump="create-review">Review &amp; Direction</button>
+          <button class="rail-nav-btn" data-jump="create-confirm">Confirm Placement</button>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">4. Crowdsource</span>
+          <button class="rail-nav-btn" data-jump="crowd-map">Drop Breadcrumb Map</button>
+          <button class="rail-nav-btn" data-jump="crowd-camera">Snap Landmark</button>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">5. Account</span>
+          <button class="rail-nav-btn" data-jump="account">Account Profile</button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- iPhone 16 / 17 Pro 402x874 Frame -->
+    <main class="phone-shell">
+      <div class="phone-viewport" id="app-root" role="application" aria-label="Breadcrumbs Mobile App"></div>
+    </main>
+  </div>
+
+  <!-- Hidden file input for optional custom landmark photo capture -->
+  <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none" />
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

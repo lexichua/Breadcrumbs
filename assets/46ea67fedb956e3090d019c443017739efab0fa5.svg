@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="115.336" height="115.576" viewBox="0 0 115.336 115.576" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 42">
+<path id="Ellipse 33" d="M78.6159 94.7842C87.537 89.7329 94.3001 81.5821 97.6419 71.8545C100.984 62.1269 100.676 51.4878 96.7754 41.9247L57.6676 57.7877L78.6159 94.7842Z" fill="url(#paint0_linear_213_8965)" fill-opacity="0.5"/>
+<circle id="Ellipse 32" cx="53.8351" cy="56.4923" r="10.3771" fill="#2D2D2D" stroke-width="2.00847" stroke="white"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_213_8965" x1="64.3362" y1="60.9924" x2="98.3362" y2="76.9924" gradientUnits="userSpaceOnUse">
+<stop stop-color="#2E2E2E"/>
+<stop offset="1" stop-color="#949494" stop-opacity="0.75"/>
+</linearGradient>
+</defs>
+</svg>

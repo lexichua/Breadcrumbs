@@ -1,0 +1,587 @@
+import { ASSETS } from './assets.js';
+import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js';
+import { renderModal, renderToast } from './components.js';
+import {
+  renderSplashScreen,
+  renderLanguageScreen,
+  renderSignInScreen,
+} from './screens/onboarding.js';
+import {
+  renderMapScreen,
+  renderActiveNavigationScreen,
+} from './screens/map.js';
+import {
+  renderAdminConfigScreen,
+  renderChooseDestinationScreen,
+  renderCreateMapScreen,
+  renderCameraScreen,
+  renderReviewScreen,
+  renderConfirmPlacementScreen,
+  renderCreatedSuccessMapScreen,
+} from './screens/create.js';
+import { renderAccountScreen } from './screens/account.js';
+
+const root = document.getElementById('app-root');
+const fileInput = document.getElementById('camera-file-input');
+
+function renderCurrentScreen() {
+  switch (state.screen) {
+    case 'splash':
+      return renderSplashScreen();
+    case 'language':
+      return renderLanguageScreen();
+    case 'signin':
+      return renderSignInScreen();
+    case 'map':
+      return renderMapScreen();
+    case 'nav-active':
+      return renderActiveNavigationScreen();
+    case 'admin-config':
+      return renderAdminConfigScreen();
+    case 'admin-destinations':
+      return renderChooseDestinationScreen();
+    case 'create-map':
+      return renderCreateMapScreen();
+    case 'create-camera':
+      return renderCameraScreen();
+    case 'create-review':
+      return renderReviewScreen();
+    case 'create-confirm':
+      return renderConfirmPlacementScreen();
+    case 'create-saved':
+      return renderCreatedSuccessMapScreen();
+    case 'account':
+      return renderAccountScreen();
+    default:
+      return renderSplashScreen();
+  }
+}
+
+function render() {
+  // Preserve focused text input & caret position across re-renders
+  const activeEl = document.activeElement;
+  const activeId = activeEl && root.contains(activeEl) ? activeEl.id : null;
+  const selStart = activeEl && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
+  const selEnd = activeEl && typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null;
+
+  root.innerHTML = renderCurrentScreen() + renderModal() + renderToast();
+
+  if (activeId) {
+    const restored = document.getElementById(activeId);
+    if (restored) {
+      restored.focus();
+      if (selStart !== null && typeof restored.setSelectionRange === 'function') {
+        restored.setSelectionRange(selStart, selEnd ?? selStart);
+      }
+    }
+  }
+
+  syncPrototypeRail();
+}
+
+function syncPrototypeRail() {
+  const athleteBtn = document.getElementById('role-athlete-btn');
+  const adminBtn = document.getElementById('role-admin-btn');
+  const hint = document.getElementById('role-hint');
+
+  if (athleteBtn && adminBtn) {
+    athleteBtn.classList.toggle('active', state.role === 'athlete');
+    adminBtn.classList.toggle('active', state.role === 'admin');
+  }
+  if (hint) {
+    hint.textContent =
+      state.role === 'admin'
+        ? 'Breadcrumbs tab opens Admin Configuration'
+        : 'Breadcrumbs tab opens Crowdsource flow';
+  }
+
+  const jumpBtns = document.querySelectorAll('.rail-nav-btn');
+  jumpBtns.forEach((btn) => {
+    const key = btn.dataset.jump;
+    let isActive = false;
+    if (key === state.screen) isActive = true;
+    if (key === 'map' && state.screen === 'map' && state.activeFilter === 'all' && !state.selectedDestId) {
+      isActive = true;
+    } else if (key === 'map') {
+      isActive = false;
+    }
+    if (key === 'map-services' && state.screen === 'map' && state.activeFilter === 'services' && !state.selectedDestId) {
+      isActive = true;
+    }
+    if (key === 'map-preview' && state.screen === 'map' && Boolean(state.selectedDestId)) {
+      isActive = true;
+    }
+    if (key === 'nav-active' && state.screen === 'nav-active' && !state.drawerExpanded) {
+      isActive = true;
+    }
+    if (key === 'nav-crumb-0' && state.screen === 'nav-active' && state.drawerExpanded) {
+      isActive = true;
+    }
+    if (key === 'create-map-admin' && state.screen === 'create-map' && state.createFlowMode === 'admin') {
+      isActive = true;
+    }
+    if (key === 'crowd-map' && state.screen === 'create-map' && state.createFlowMode === 'crowdsource') {
+      isActive = true;
+    }
+    if (key === 'crowd-camera' && state.screen === 'create-camera' && state.createFlowMode === 'crowdsource') {
+      isActive = true;
+    }
+    if (key === 'create-camera' && state.screen === 'create-camera' && state.createFlowMode === 'admin') {
+      isActive = true;
+    }
+    btn.classList.toggle('active', isActive);
+  });
+}
+
+// Delegated Click Actions inside the Phone Viewport
+root.addEventListener('click', (e) => {
+  const target = e.target.closest('[data-action]');
+  if (!target) return;
+
+  const action = target.dataset.action;
+
+  switch (action) {
+    // --- Onboarding ---
+    case 'splash-continue':
+      navigate('language', { languageReturnTo: null });
+      break;
+
+    case 'select-language':
+      setState({ language: target.dataset.lang });
+      break;
+
+    case 'lang-back':
+      navigate('account', { languageReturnTo: null, languageSearch: '' });
+      break;
+
+    case 'lang-continue':
+      if (state.languageReturnTo === 'account') {
+        navigate('account', { languageReturnTo: null, languageSearch: '' });
+        showToast('Language updated');
+      } else {
+        navigate('signin', { languageSearch: '' });
+      }
+      break;
+
+    case 'signin-back':
+      navigate('language');
+      break;
+
+    case 'toggle-password':
+      setState({ showPassword: !state.showPassword });
+      break;
+
+    case 'open-help':
+      setState({ modal: 'help' });
+      break;
+
+    case 'signin-submit': {
+      const idTrim = state.olympicId.trim().toLowerCase();
+      if (idTrim.includes('admin')) {
+        navigate('map', { role: 'admin', activeFilter: 'all', selectedDestId: null });
+        showToast('Signed in as LA28 Admin');
+      } else {
+        navigate('map', { activeFilter: 'all', selectedDestId: null });
+      }
+      break;
+    }
+
+    // --- Bottom Nav Bar ---
+    case 'tab-map':
+      navigate('map', { selectedDestId: null, modal: null });
+      break;
+
+    case 'tab-breadcrumbs':
+      if (state.role === 'admin') {
+        navigate('admin-config', { createFlowMode: 'admin', modal: null });
+      } else {
+        navigate('create-map', {
+          createFlowMode: 'crowdsource',
+          adminSelectedDestId: 'nike-lounge',
+          draftBreadcrumb: {
+            x: 328,
+            y: 555,
+            photo: ASSETS.photoBlueLights,
+            instruction: '',
+          },
+          modal: null,
+        });
+      }
+      break;
+
+    case 'tab-you':
+      navigate('account', { modal: null });
+      break;
+
+    // --- Map & Navigation ---
+    case 'set-filter':
+      setState({
+        activeFilter: target.dataset.filter,
+        selectedDestId: null,
+      });
+      break;
+
+    case 'clear-map-search':
+      setState({ mapSearch: '' });
+      break;
+
+    case 'select-pin':
+      setState({
+        selectedDestId: target.dataset.dest,
+        mapSearch: '',
+      });
+      break;
+
+    case 'dismiss-preview':
+      setState({ selectedDestId: null });
+      break;
+
+    case 'toggle-accessible':
+      setState({ accessibleRoute: !state.accessibleRoute });
+      showToast(state.accessibleRoute ? 'Step-free route enabled' : 'Standard walking route');
+      break;
+
+    case 'start-navigation':
+      navigate('nav-active', {
+        navDestId: target.dataset.dest || state.selectedDestId || 'nike-lounge',
+        selectedDestId: null,
+        drawerExpanded: false,
+        activeCrumbIndex: 0,
+      });
+      break;
+
+    case 'exit-navigation':
+      navigate('map', { drawerExpanded: false });
+      break;
+
+    case 'open-crumb':
+      setState({
+        activeCrumbIndex: Number(target.dataset.index) || 0,
+        drawerExpanded: true,
+      });
+      break;
+
+    case 'toggle-drawer':
+      setState({ drawerExpanded: !state.drawerExpanded });
+      break;
+
+    case 'expand-drawer-if-collapsed':
+      if (!state.drawerExpanded) {
+        setState({ drawerExpanded: true });
+      }
+      break;
+
+    case 'crumb-prev':
+      if (state.activeCrumbIndex > 0) {
+        setState({ activeCrumbIndex: state.activeCrumbIndex - 1 });
+      } else {
+        setState({ drawerExpanded: false });
+      }
+      break;
+
+    case 'crumb-next': {
+      const dest = getDestination(state.navDestId);
+      const maxIdx = Math.max(0, dest.breadcrumbs.length - 1);
+      if (state.activeCrumbIndex < maxIdx) {
+        setState({ activeCrumbIndex: state.activeCrumbIndex + 1 });
+      }
+      break;
+    }
+
+    // --- Admin & Crowdsource Breadcrumb Creation ---
+    case 'admin-open-destinations':
+    case 'admin-start-create':
+      navigate('admin-destinations', {
+        createFlowMode: 'admin',
+        adminDestFilter: 'all',
+        adminDestSearch: '',
+      });
+      break;
+
+    case 'admin-config-info':
+      setState({
+        modal: 'config-info',
+        configInfoSection: target.dataset.section,
+      });
+      break;
+
+    case 'admin-back-config':
+      navigate('admin-config');
+      break;
+
+    case 'admin-set-filter':
+      setState({ adminDestFilter: target.dataset.filter });
+      break;
+
+    case 'admin-pick-dest':
+      navigate('create-map', {
+        adminSelectedDestId: target.dataset.dest,
+        createFlowMode: 'admin',
+        draftBreadcrumb: {
+          x: 328,
+          y: 555,
+          photo: ASSETS.photoBlueLights,
+          instruction: '',
+        },
+      });
+      break;
+
+    case 'create-map-back':
+      if (state.createFlowMode === 'admin') {
+        navigate('admin-destinations');
+      } else {
+        navigate('map');
+      }
+      break;
+
+    case 'create-open-camera':
+      navigate('create-camera');
+      break;
+
+    case 'camera-back':
+      navigate('create-map');
+      break;
+
+    case 'camera-upload':
+      fileInput?.click();
+      break;
+
+    case 'camera-capture':
+      navigate('create-review');
+      break;
+
+    case 'review-back':
+      navigate('create-camera');
+      break;
+
+    case 'review-fill-sample':
+      state.draftBreadcrumb.instruction =
+        'The Nike Lounge is in the room with the glowing blue lights.';
+      setState({});
+      break;
+
+    case 'review-preview':
+      if (!state.draftBreadcrumb.instruction.trim()) {
+        state.draftBreadcrumb.instruction =
+          'The Nike Lounge is in the room with the glowing blue lights.';
+      }
+      navigate('create-confirm');
+      break;
+
+    case 'confirm-back':
+      navigate('create-review');
+      break;
+
+    case 'confirm-save': {
+      const dest = getDestination(state.adminSelectedDestId);
+      const newCrumb = {
+        id: 'bc-custom-' + Date.now(),
+        x: 204,
+        y: 312,
+        mapX: 328,
+        mapY: 555,
+        photo: state.draftBreadcrumb.photo || ASSETS.photoBlueLights,
+        instruction:
+          state.draftBreadcrumb.instruction.trim() ||
+          `Look for this landmark near ${dest.name}.`,
+      };
+      dest.breadcrumbs.push(newCrumb);
+      state.savedBreadcrumbsOnMap.push({
+        destId: dest.id,
+        x: 328,
+        y: 555,
+        instruction: newCrumb.instruction,
+      });
+      navigate('create-saved');
+      showToast(`Breadcrumb added to ${dest.name}!`);
+      break;
+    }
+
+    case 'created-done':
+      navigate('map', {
+        selectedDestId: state.adminSelectedDestId,
+        activeFilter: 'all',
+      });
+      break;
+
+    // --- Account ---
+    case 'account-open-language':
+      navigate('language', { languageReturnTo: 'account', languageSearch: '' });
+      break;
+
+    case 'account-privacy':
+      setState({ modal: 'privacy' });
+      break;
+
+    case 'account-support':
+      setState({ modal: 'support' });
+      break;
+
+    case 'account-accessibility':
+      setState({ modal: 'accessibility' });
+      break;
+
+    case 'account-logout':
+      navigate('signin', { olympicId: '', password: '' });
+      showToast('Logged out');
+      break;
+
+    case 'close-modal':
+      setState({ modal: null });
+      break;
+  }
+});
+
+// Delegated Input Events
+root.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 'lang-search-input') {
+    setState({ languageSearch: el.value });
+  } else if (el.id === 'signin-olympic-id') {
+    state.olympicId = el.value;
+  } else if (el.id === 'signin-password') {
+    state.password = el.value;
+  } else if (el.id === 'map-search-input') {
+    setState({ mapSearch: el.value });
+  } else if (el.id === 'admin-dest-search') {
+    setState({ adminDestSearch: el.value });
+  } else if (el.id === 'review-direction-input') {
+    state.draftBreadcrumb.instruction = el.value;
+    // Update quick-fill button visibility smoothly if needed
+    const quickFill = root.querySelector('.review-quick-fill');
+    if (quickFill) {
+      quickFill.style.display = el.value.trim() ? 'none' : 'inline-block';
+    }
+  }
+});
+
+// Keyboard Enter support for Splash & Sign In
+root.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    if (state.screen === 'splash') {
+      navigate('language');
+    } else if (state.screen === 'signin') {
+      const submitBtn = root.querySelector('[data-action="signin-submit"]');
+      submitBtn?.click();
+    }
+  }
+});
+
+// Optional Real Photo Upload on Camera Screen
+fileInput?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    state.draftBreadcrumb.photo = reader.result;
+    setState({});
+    showToast('Custom landmark photo loaded');
+  };
+  reader.readAsDataURL(file);
+  fileInput.value = '';
+});
+
+// Desktop Prototype Rail Controls
+document.getElementById('role-athlete-btn')?.addEventListener('click', () => {
+  setState({ role: 'athlete' });
+  showToast('Switched to Athlete Mode');
+});
+
+document.getElementById('role-admin-btn')?.addEventListener('click', () => {
+  setState({ role: 'admin' });
+  showToast('Switched to Admin Mode');
+});
+
+document.getElementById('rail-sections')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-jump]');
+  if (!btn) return;
+  const dest = btn.dataset.jump;
+
+  switch (dest) {
+    case 'splash':
+      navigate('splash');
+      break;
+    case 'language':
+      navigate('language', { languageReturnTo: null });
+      break;
+    case 'signin':
+      navigate('signin');
+      break;
+    case 'map':
+      navigate('map', { activeFilter: 'all', selectedDestId: null });
+      break;
+    case 'map-services':
+      navigate('map', { activeFilter: 'services', selectedDestId: null });
+      break;
+    case 'map-preview':
+      navigate('map', { activeFilter: 'services', selectedDestId: 'nike-lounge' });
+      break;
+    case 'nav-active':
+      navigate('nav-active', {
+        navDestId: 'nike-lounge',
+        drawerExpanded: false,
+        activeCrumbIndex: 0,
+      });
+      break;
+    case 'nav-crumb-0':
+      navigate('nav-active', {
+        navDestId: 'nike-lounge',
+        drawerExpanded: true,
+        activeCrumbIndex: 0,
+      });
+      break;
+    case 'admin-config':
+      navigate('admin-config', { role: 'admin', createFlowMode: 'admin' });
+      break;
+    case 'admin-destinations':
+      navigate('admin-destinations', { role: 'admin', createFlowMode: 'admin' });
+      break;
+    case 'create-map-admin':
+      navigate('create-map', {
+        role: 'admin',
+        createFlowMode: 'admin',
+        adminSelectedDestId: 'nike-lounge',
+      });
+      break;
+    case 'create-camera':
+      navigate('create-camera', {
+        role: 'admin',
+        createFlowMode: 'admin',
+        adminSelectedDestId: 'nike-lounge',
+      });
+      break;
+    case 'create-review':
+      state.draftBreadcrumb.photo = ASSETS.photoBlueLights;
+      state.draftBreadcrumb.instruction =
+        'The Nike Lounge is in the room with the glowing blue lights.';
+      navigate('create-review', { role: 'admin', createFlowMode: 'admin' });
+      break;
+    case 'create-confirm':
+      navigate('create-confirm', {
+        role: 'admin',
+        createFlowMode: 'admin',
+        adminSelectedDestId: 'nike-lounge',
+      });
+      break;
+    case 'crowd-map':
+      navigate('create-map', {
+        role: 'athlete',
+        createFlowMode: 'crowdsource',
+        adminSelectedDestId: 'nike-lounge',
+      });
+      break;
+    case 'crowd-camera':
+      navigate('create-camera', {
+        role: 'athlete',
+        createFlowMode: 'crowdsource',
+        adminSelectedDestId: 'nike-lounge',
+      });
+      break;
+    case 'account':
+      navigate('account');
+      break;
+  }
+});
+
+subscribe(render);
+render();
