@@ -1,5 +1,8 @@
 import { ASSETS } from './assets.js';
 
+export const VILLAGE_CENTER = [-118.4508, 34.0725];
+export const USER_LOCATION = [-118.4512, 34.0708]; // Dykstra Hall / De Neve Dr
+
 export const CATEGORY_META = {
   services: {
     label: 'Services',
@@ -38,7 +41,7 @@ export const CATEGORY_META = {
   },
 };
 
-// Coordinates match the exact Figma map layout (402x874 frame with map image at left:-265, top:-63, w:920, h:961)
+// Real UCLA Hill (LA28 Olympic Village) [lng, lat] coordinates matching the Figma map
 export const INITIAL_DESTINATIONS = [
   {
     id: 'nike-lounge',
@@ -47,36 +50,26 @@ export const INITIAL_DESTINATIONS = [
     category: 'services',
     distance: '0.21 mi • 5 min',
     accessibleDistance: '0.24 mi • 6 min (Step-Free)',
-    x: 319,
-    y: 586,
+    lngLat: [-118.4494, 34.0717], // Sproul Landing / De Neve Dr
     featured: true,
     breadcrumbs: [
       {
         id: 'bc-1',
-        x: 117,
-        y: 402,
-        mapX: 300,
-        mapY: 572,
+        lngLat: [-118.4507, 34.0712],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Turn right when you see this water fountain',
         accessibleNote: 'Wide flat corridor — follow right past the drinking fountain',
       },
       {
         id: 'bc-2',
-        x: 148,
-        y: 269,
-        mapX: 316,
-        mapY: 562,
+        lngLat: [-118.4501, 34.0718],
         photo: ASSETS.photoElevator,
         instruction: 'Take this elevator up to the 2nd Floor',
         accessibleNote: 'ADA accessible elevator directly to Level 2',
       },
       {
         id: 'bc-3',
-        x: 185,
-        y: 269,
-        mapX: 328,
-        mapY: 555,
+        lngLat: [-118.4496, 34.0719],
         photo: ASSETS.photoBlueLights,
         instruction: 'The Nike Lounge is in the room with the glowing blue lights.',
         accessibleNote: 'Automatic sliding glass doors at the glowing blue hallway',
@@ -90,20 +83,17 @@ export const INITIAL_DESTINATIONS = [
     category: 'dining',
     distance: '0.14 mi • 3 min',
     accessibleDistance: '0.16 mi • 4 min (Step-Free)',
-    x: 133,
-    y: 481,
+    lngLat: [-118.4517, 34.0721], // Rieber Vista
     breadcrumbs: [
       {
         id: 'vc-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4515, 34.0714],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Head straight past the courtyard water fountain toward Rieber Plaza',
       },
       {
         id: 'vc-2',
-        x: 168,
-        y: 269,
+        lngLat: [-118.4516, 34.0719],
         photo: ASSETS.photoElevator,
         instruction: 'Take the main dining elevator to the terrace entrance',
       },
@@ -116,13 +106,11 @@ export const INITIAL_DESTINATIONS = [
     category: 'services',
     distance: '0.19 mi • 4 min',
     accessibleDistance: '0.21 mi • 5 min (Step-Free)',
-    x: 162,
-    y: 472,
+    lngLat: [-118.4514, 34.0724], // Rieber Terrace
     breadcrumbs: [
       {
         id: 'hs-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4513, 34.0717],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Pass the water fountain alcove and continue to the Athlete Plaza',
       },
@@ -135,13 +123,11 @@ export const INITIAL_DESTINATIONS = [
     category: 'dining',
     distance: '0.26 mi • 6 min',
     accessibleDistance: '0.29 mi • 7 min (Step-Free)',
-    x: 281,
-    y: 525,
+    lngLat: [-118.4498, 34.0722], // Sproul Hall
     breadcrumbs: [
       {
         id: 'oc-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4505, 34.0716],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Turn left at the water fountain toward De Neve Walk',
       },
@@ -154,13 +140,11 @@ export const INITIAL_DESTINATIONS = [
     category: 'services',
     distance: '0.28 mi • 6 min',
     accessibleDistance: '0.31 mi • 7 min (Step-Free)',
-    x: 49,
-    y: 334,
+    lngLat: [-118.4533, 34.0736], // Hedrick Summit
     breadcrumbs: [
       {
         id: 'lib-1',
-        x: 148,
-        y: 269,
+        lngLat: [-118.4525, 34.0726],
         photo: ASSETS.photoElevator,
         instruction: 'Take the north wing elevator to the 2nd floor quiet lounge',
       },
@@ -173,13 +157,11 @@ export const INITIAL_DESTINATIONS = [
     category: 'sports',
     distance: '0.34 mi • 7 min',
     accessibleDistance: '0.38 mi • 9 min (Step-Free)',
-    x: 119,
-    y: 236,
+    lngLat: [-118.4518, 34.0748], // Sunset Canyon Rec Center
     breadcrumbs: [
       {
         id: 'pp-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4515, 34.0732],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Follow the shaded walkway north toward Sunset Canyon Pool deck',
       },
@@ -192,13 +174,11 @@ export const INITIAL_DESTINATIONS = [
     category: 'medical',
     distance: '0.31 mi • 6 min',
     accessibleDistance: '0.31 mi • 6 min (Step-Free)',
-    x: 256,
-    y: 304,
+    lngLat: [-118.4501, 34.0740], // Sunset Village / Covel
     breadcrumbs: [
       {
         id: 'vm-1',
-        x: 148,
-        y: 269,
+        lngLat: [-118.4506, 34.0728],
         photo: ASSETS.photoElevator,
         instruction: 'Enter through the ground-level medical ramp by the main elevator',
       },
@@ -211,13 +191,11 @@ export const INITIAL_DESTINATIONS = [
     category: 'sports',
     distance: '0.23 mi • 5 min',
     accessibleDistance: '0.26 mi • 6 min (Step-Free)',
-    x: 317,
-    y: 505,
+    lngLat: [-118.4491, 34.0725], // Drake Stadium
     breadcrumbs: [
       {
         id: 'sg-1',
-        x: 185,
-        y: 269,
+        lngLat: [-118.4498, 34.0718],
         photo: ASSETS.photoBlueLights,
         instruction: 'Look for the illuminated blue tunnel entrance next to Drake Stadium',
       },
@@ -230,13 +208,11 @@ export const INITIAL_DESTINATIONS = [
     category: 'transit',
     distance: '0.22 mi • 5 min',
     accessibleDistance: '0.22 mi • 5 min (Step-Free)',
-    x: 298,
-    y: 614,
+    lngLat: [-118.4497, 34.0712], // De Neve Turnaround
     breadcrumbs: [
       {
         id: 'bh-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4504, 34.0710],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Follow De Neve Dr south to Bus Hub 24 boarding bays',
       },
@@ -249,19 +225,17 @@ export const INITIAL_DESTINATIONS = [
     category: 'services',
     distance: '0.09 mi • 2 min',
     accessibleDistance: '0.10 mi • 2 min (Step-Free)',
-    x: 99,
-    y: 635,
+    lngLat: [-118.4525, 34.0706], // Gardenia
     breadcrumbs: [
       {
         id: 'vmk-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4519, 34.0707],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Walk down the Gardenia steps or ramp to Village Market',
       },
     ],
   },
-  // Additional pins on the map from Figma 180:4727
+  // Additional UCLA Hill pins from Figma 180:4727
   {
     id: 'sunset-services',
     name: 'Sunset Kiosk Services',
@@ -269,14 +243,12 @@ export const INITIAL_DESTINATIONS = [
     category: 'services',
     distance: '0.39 mi • 8 min',
     accessibleDistance: '0.43 mi • 9 min (Step-Free)',
-    x: 228,
-    y: 236,
+    lngLat: [-118.4506, 34.0748],
     hiddenInAdminList: true,
     breadcrumbs: [
       {
         id: 'sk-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4509, 34.0731],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Follow the north path toward Sunset Canyon Kiosk',
       },
@@ -289,14 +261,12 @@ export const INITIAL_DESTINATIONS = [
     category: 'dining',
     distance: '0.25 mi • 5 min',
     accessibleDistance: '0.27 mi • 6 min (Step-Free)',
-    x: 292,
-    y: 695,
+    lngLat: [-118.4500, 34.0703],
     hiddenInAdminList: true,
     breadcrumbs: [
       {
         id: 'dn-1',
-        x: 148,
-        y: 269,
+        lngLat: [-118.4505, 34.0705],
         photo: ASSETS.photoElevator,
         instruction: 'Take the De Neve Plaza elevator to the dining concourse',
       },
@@ -309,14 +279,12 @@ export const INITIAL_DESTINATIONS = [
     category: 'sports',
     distance: '0.24 mi • 5 min',
     accessibleDistance: '0.28 mi • 6 min (Step-Free)',
-    x: -1,
-    y: 473,
+    lngLat: [-118.4539, 34.0718],
     hiddenInAdminList: true,
     breadcrumbs: [
       {
         id: 'wf-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4526, 34.0713],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Walk west past Saxon Suites toward the turf deck',
       },
@@ -329,14 +297,12 @@ export const INITIAL_DESTINATIONS = [
     category: 'medical',
     distance: '0.22 mi • 5 min',
     accessibleDistance: '0.24 mi • 5 min (Step-Free)',
-    x: 3,
-    y: 443,
+    lngLat: [-118.4538, 34.0722],
     hiddenInAdminList: true,
     breadcrumbs: [
       {
         id: 'wm-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4526, 34.0716],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Head up De Neve Dr toward the red medical tent',
       },
@@ -349,14 +315,12 @@ export const INITIAL_DESTINATIONS = [
     category: 'transit',
     distance: '0.45 mi • 9 min',
     accessibleDistance: '0.48 mi • 10 min (Step-Free)',
-    x: 276,
-    y: 194,
+    lngLat: [-118.4498, 34.0754],
     hiddenInAdminList: true,
     breadcrumbs: [
       {
         id: 'nb-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4503, 34.0736],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Follow De Neve Dr north to Sunset Blvd gate',
       },
@@ -369,14 +333,12 @@ export const INITIAL_DESTINATIONS = [
     category: 'transit',
     distance: '0.41 mi • 8 min',
     accessibleDistance: '0.44 mi • 9 min (Step-Free)',
-    x: 57,
-    y: 115,
+    lngLat: [-118.4531, 34.0758],
     hiddenInAdminList: true,
     breadcrumbs: [
       {
         id: 'nwb-1',
-        x: 117,
-        y: 402,
+        lngLat: [-118.4523, 34.0738],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Head north past Hedrick Summit to the loop shuttle bay',
       },

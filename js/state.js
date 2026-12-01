@@ -38,8 +38,7 @@ export const state = {
   adminDestSearch: '',
   adminSelectedDestId: 'nike-lounge',
   draftBreadcrumb: {
-    x: 328,
-    y: 555,
+    lngLat: [-118.4495, 34.07195],
     photo: ASSETS.photoBlueLights,
     instruction: '',
   },

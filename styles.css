@@ -229,21 +229,16 @@ button {
 
 .phone-viewport {
   position: relative;
-  width: 402px;
-  height: 874px;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: var(--bg-canvas);
-  transform-origin: top center;
 }
 
 @media (max-height: 920px) and (min-width: 521px) {
   .phone-shell {
     height: min(874px, calc(100vh - 28px));
-    width: calc(min(874px, calc(100vh - 28px)) * (402 / 874));
-  }
-  .phone-viewport {
-    transform: scale(calc(min(874px, calc(100vh - 28px)) / 874px));
-    transform-origin: top left;
+    width: 402px;
   }
 }
 
@@ -275,6 +270,209 @@ button {
 /* ===========================
    Screen Base & Animations
    =========================== */
+.mapbox-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  background: #e6ece8;
+}
+
+.mapbox-layer.hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.mapbox-layer .mapboxgl-ctrl-bottom-left,
+.mapbox-layer .mapboxgl-ctrl-bottom-right {
+  bottom: 98px;
+  opacity: 0.72;
+  transform: scale(0.85);
+  transform-origin: bottom left;
+  transition: bottom 0.25s ease;
+}
+
+.mapbox-layer.no-nav-bar .mapboxgl-ctrl-bottom-left,
+.mapbox-layer.no-nav-bar .mapboxgl-ctrl-bottom-right {
+  bottom: 12px;
+}
+
+.mapbox-layer .mapboxgl-ctrl-bottom-right {
+  transform-origin: bottom right;
+}
+
+.ui-overlay-root {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.ui-overlay-root > .screen {
+  pointer-events: auto;
+}
+
+.ui-overlay-root > .screen.screen-map-overlay {
+  background: transparent;
+  pointer-events: none;
+}
+
+.screen-map-overlay .interactive-ui,
+.screen-map-overlay .map-search-wrap,
+.screen-map-overlay .filter-row,
+.screen-map-overlay .dest-preview-sheet,
+.screen-map-overlay .nav-bar,
+.screen-map-overlay .nav-top-card,
+.screen-map-overlay .crumb-drawer,
+.screen-map-overlay .map-floating-back,
+.screen-map-overlay .map-floating-pill,
+.screen-map-overlay .create-map-cta,
+.screen-map-overlay .confirm-cta,
+.screen-map-overlay .map-recenter-btn,
+.screen-map-overlay .map-drag-hint {
+  pointer-events: auto;
+}
+
+.ui-overlay-root > .modal-backdrop,
+.ui-overlay-root > .app-toast {
+  pointer-events: auto;
+}
+
+/* Live Mapbox Custom Markers */
+.mb-pin-marker {
+  width: 42px;
+  height: 42px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mb-pin-marker:hover {
+  transform: scale(1.14);
+}
+
+.mb-pin-marker img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.18));
+  pointer-events: none;
+}
+
+.mb-pin-marker.selected-teardrop {
+  width: 60px;
+  height: 70px;
+  z-index: 20;
+}
+
+.mb-pin-marker.selected-teardrop img {
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.28));
+}
+
+.mb-user-marker {
+  width: 92px;
+  height: 92px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mb-user-marker img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mb-crumb-marker {
+  width: 24px;
+  height: 24px;
+  background: var(--accent-gold);
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.mb-crumb-marker:hover {
+  transform: scale(1.18);
+}
+
+.mb-crumb-marker.active {
+  border-color: var(--text-primary);
+  transform: scale(1.16);
+}
+
+.mb-crumb-marker.draft {
+  width: 32px;
+  height: 32px;
+  border: 4px solid #000000;
+  cursor: grab;
+  animation: draftPulse 1.8s infinite ease-in-out;
+}
+
+.mb-crumb-marker.draft:active {
+  cursor: grabbing;
+}
+
+.mb-crumb-marker.saved-small {
+  width: 21px;
+  height: 21px;
+  border: 2.6px solid #ffffff;
+}
+
+@keyframes draftPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 195, 85, 0.65), 0 4px 12px rgba(0, 0, 0, 0.3); }
+  50% { box-shadow: 0 0 0 10px rgba(255, 195, 85, 0), 0 4px 12px rgba(0, 0, 0, 0.3); }
+}
+
+.map-recenter-btn {
+  position: absolute;
+  right: 16px;
+  bottom: 112px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dark);
+  z-index: 28;
+  transition: transform 0.14s ease, background 0.15s ease;
+}
+
+.map-recenter-btn:hover {
+  background: #ffffff;
+}
+
+.map-recenter-btn:active {
+  transform: scale(0.93);
+}
+
+.map-drag-hint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 114px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(36, 36, 36, 0.86);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  z-index: 30;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
 .screen {
   position: relative;
   width: 100%;
@@ -623,9 +821,9 @@ button {
 .lang-card {
   position: absolute;
   top: 313px;
+  bottom: 66px;
   left: 20px;
   width: 361px;
-  height: 495px;
   background: #ffffff;
   border-radius: 16px;
   padding: 23px 23px 72px 24px;
@@ -727,7 +925,7 @@ button {
 .lang-continue-btn {
   position: absolute;
   left: 18px;
-  top: 764px;
+  bottom: 49px;
   z-index: 30;
 }
 
@@ -879,7 +1077,7 @@ button {
 .signin-submit-btn {
   position: absolute;
   left: 18px;
-  top: 758px;
+  bottom: 55px;
 }
 
 /* ===========================
@@ -1369,8 +1567,9 @@ button {
 .crumb-drawer {
   position: absolute;
   left: 21px;
+  bottom: 0;
   width: 359px;
-  height: 450px;
+  height: 440px;
   background: var(--bg-drawer);
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12);
@@ -1379,15 +1578,15 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: top 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .crumb-drawer.collapsed {
-  top: 786px;
+  transform: translateY(352px);
 }
 
 .crumb-drawer.expanded {
-  top: 437px;
+  transform: translateY(0);
 }
 
 .drawer-handle-btn {
@@ -1520,9 +1719,9 @@ button {
 .config-card {
   position: absolute;
   top: 146px;
+  bottom: 38px;
   left: 23px;
   width: 361px;
-  height: 690px;
   background: #ffffff;
   border-radius: 16px;
   box-shadow: var(--card-shadow);
@@ -1654,7 +1853,7 @@ button {
 .create-map-cta {
   position: absolute;
   left: 37px;
-  top: 765px;
+  bottom: 58px;
   z-index: 35;
 }
 
@@ -1768,7 +1967,7 @@ button {
 
 .camera-title {
   position: absolute;
-  top: 658px;
+  bottom: 186px;
   left: 0;
   width: 100%;
   text-align: center;
@@ -1781,7 +1980,7 @@ button {
 
 .camera-subtitle {
   position: absolute;
-  top: 694px;
+  bottom: 162px;
   left: 0;
   width: 100%;
   text-align: center;
@@ -1794,8 +1993,8 @@ button {
 
 .shutter-btn {
   position: absolute;
-  left: 165px;
-  top: 726px;
+  left: 161px;
+  bottom: 64px;
   width: 80px;
   height: 80px;
   z-index: 25;
@@ -1923,7 +2122,7 @@ button {
 
 .review-cta {
   position: absolute;
-  top: 763px;
+  bottom: 58px;
   left: 38px;
 }
 
@@ -1990,7 +2189,7 @@ button {
 
 .confirm-cta {
   position: absolute;
-  top: 762px;
+  bottom: 58px;
   left: 37px;
   z-index: 30;
 }

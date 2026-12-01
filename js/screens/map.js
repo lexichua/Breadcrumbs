@@ -9,16 +9,27 @@ import {
   renderToggle,
 } from '../components.js';
 
+function renderRecenterButton(extraStyle = '') {
+  return `
+    <button
+      type="button"
+      class="map-recenter-btn"
+      style="${extraStyle}"
+      data-action="recenter-map"
+      title="Recenter map on LA28 Village"
+      aria-label="Recenter map"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+      </svg>
+    </button>
+  `;
+}
+
 export function renderMapScreen() {
   const t = getLang(state.language);
   const selectedDest = state.selectedDestId ? getDestination(state.selectedDestId) : null;
-  const isPreview = Boolean(selectedDest);
-
-  // Filter pins by category
-  const visiblePins = state.destinations.filter((d) => {
-    if (state.activeFilter === 'all') return true;
-    return d.category === state.activeFilter;
-  });
 
   // Search dropdown matches
   const q = state.mapSearch.trim().toLowerCase();
@@ -31,77 +42,8 @@ export function renderMapScreen() {
       )
     : [];
 
-  // Map coordinate shift when previewing a destination (matches Figma 180:5533)
-  const shiftX = isPreview ? -141 : 0;
-  const shiftY = isPreview ? -215 : 0;
-
   return `
-    <div class="screen screen-map">
-      <div class="map-canvas">
-        <img
-          class="map-bg-img ${isPreview ? 'preview-shift' : ''}"
-          src="${ASSETS.villageMap}"
-          alt="LA28 UCLA Olympic Village Map"
-        />
-
-        <!-- Non-selected pins -->
-        ${visiblePins
-          .filter((d) => !selectedDest || d.id !== selectedDest.id)
-          .map((d) => {
-            const meta = CATEGORY_META[d.category] || CATEGORY_META.services;
-            const px = d.x + shiftX;
-            const py = d.y + shiftY;
-            return `
-              <button
-                type="button"
-                class="map-pin"
-                style="left:${px}px;top:${py}px;"
-                data-action="select-pin"
-                data-dest="${d.id}"
-                title="${d.name}"
-                aria-label="${d.name}"
-              >
-                <img src="${meta.pin}" alt="${d.name}" />
-              </button>
-            `;
-          })
-          .join('')}
-
-        <!-- Newly saved breadcrumbs shown on overview map -->
-        ${state.savedBreadcrumbsOnMap
-          .map(
-            (bc) => `
-              <button
-                type="button"
-                class="saved-crumb-marker"
-                style="left:${bc.x + shiftX}px;top:${bc.y + shiftY}px;"
-                data-action="select-pin"
-                data-dest="${bc.destId}"
-                title="${escapeAttr(bc.instruction)}"
-                aria-label="Saved breadcrumb"
-              ></button>
-            `
-          )
-          .join('')}
-
-        <!-- User current location & heading cone -->
-        ${
-          !isPreview
-            ? `<img class="map-user-cone" src="${ASSETS.userLocationCone}" alt="Your location" style="left:96.66px;top:563.01px;" />`
-            : ''
-        }
-
-        <!-- Dim overlay when previewing destination -->
-        ${isPreview ? `<div class="map-dim-shade" data-action="dismiss-preview"></div>` : ''}
-
-        <!-- Highlighted selected pin above shade -->
-        ${
-          selectedDest
-            ? renderHighlightedPin(selectedDest, shiftX, shiftY)
-            : ''
-        }
-      </div>
-
+    <div class="screen screen-map-overlay">
       <div class="top-white-scrim"></div>
       ${renderStatusBar('dark')}
 
@@ -192,6 +134,8 @@ export function renderMapScreen() {
         </button>
       </div>
 
+      ${!selectedDest ? renderRecenterButton() : ''}
+
       <!-- Destination Preview Bottom Sheet (Figma 180:5533) -->
       ${
         selectedDest
@@ -233,76 +177,15 @@ export function renderMapScreen() {
   `;
 }
 
-function renderHighlightedPin(dest, shiftX, shiftY) {
-  const meta = CATEGORY_META[dest.category] || CATEGORY_META.services;
-  const isNike = dest.id === 'nike-lounge';
-  const left = isNike ? 172 : Math.max(40, Math.min(310, dest.x + shiftX - 10));
-  const top = isNike ? 349 : Math.max(195, Math.min(430, dest.y + shiftY - 12));
-  const pinSrc = dest.category === 'services' ? ASSETS.pinServicesSelected : meta.pin;
-
-  return `
-    <div class="map-pin selected-teardrop" style="left:${left}px;top:${top}px;">
-      <img src="${pinSrc}" alt="${dest.name}" />
-    </div>
-  `;
-}
-
 export function renderActiveNavigationScreen() {
   const t = getLang(state.language);
   const dest = getDestination(state.navDestId);
-  const meta = CATEGORY_META[dest.category] || CATEGORY_META.services;
   const crumbs = dest.breadcrumbs || [];
   const safeIndex = Math.max(0, Math.min(state.activeCrumbIndex, Math.max(0, crumbs.length - 1)));
   const activeCrumb = crumbs[safeIndex];
 
-  const defaultCoords = [
-    { x: 117, y: 402 },
-    { x: 148, y: 269 },
-    { x: 185, y: 269 },
-    { x: 204, y: 310 },
-  ];
-
   return `
-    <div class="screen screen-map">
-      <div class="map-canvas">
-        <!-- Rotated zoomed-in Village Map matching Figma 180:6187 / 5944 / 6257 / 6341 -->
-        <div class="nav-map-rotated-wrap">
-          <img class="nav-map-rotated" src="${ASSETS.villageMap}" alt="Active Route Map" />
-        </div>
-
-        <!-- Dashed route line -->
-        <img class="nav-route-svg" src="${ASSETS.routeDashedPath}" alt="" />
-
-        <!-- Destination pin -->
-        <img class="nav-dest-pin" src="${meta.pin}" alt="${dest.name}" />
-
-        <!-- User location & direction cone -->
-        <div class="nav-user-cone">
-          <img src="${ASSETS.userLocationCone}" alt="Your location" />
-        </div>
-
-        <!-- Interactive Golden Breadcrumb Markers along route -->
-        ${crumbs
-          .map((crumb, idx) => {
-            const fallback = defaultCoords[idx % defaultCoords.length];
-            const cx = crumb.x ?? fallback.x;
-            const cy = crumb.y ?? fallback.y;
-            const isSelected = state.drawerExpanded && idx === safeIndex;
-            return `
-              <button
-                type="button"
-                class="crumb-square ${isSelected ? 'active' : ''}"
-                style="left:${cx}px;top:${cy}px;"
-                data-action="open-crumb"
-                data-index="${idx}"
-                title="Breadcrumb ${idx + 1}: ${escapeAttr(crumb.instruction)}"
-                aria-label="Breadcrumb step ${idx + 1}"
-              ></button>
-            `;
-          })
-          .join('')}
-      </div>
-
+    <div class="screen screen-map-overlay">
       <div class="top-white-scrim"></div>
       ${renderStatusBar('dark')}
 
@@ -328,6 +211,8 @@ export function renderActiveNavigationScreen() {
           </div>
         </div>
       </section>
+
+      ${!state.drawerExpanded ? renderRecenterButton('bottom: 102px;') : ''}
 
       <!-- Breadcrumb Photo Drawer (Collapsed peeking or Expanded) -->
       ${

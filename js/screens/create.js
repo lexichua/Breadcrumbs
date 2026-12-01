@@ -157,25 +157,10 @@ export function renderChooseDestinationScreen() {
 export function renderCreateMapScreen() {
   const t = getLang(state.language);
   const dest = getDestination(state.adminSelectedDestId);
-  const meta = CATEGORY_META[dest.category] || CATEGORY_META.services;
   const isAdmin = state.createFlowMode === 'admin';
 
   return `
-    <div class="screen screen-map">
-      <div class="map-canvas">
-        <img class="map-bg-img" src="${ASSETS.villageMap}" alt="Village Map" />
-
-        <!-- User location cone positioned near destination (Figma 200:7219 / 200:8209) -->
-        <div style="position:absolute;left:252px;top:487px;width:158.18px;height:158.26px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:11;">
-          <img src="${ASSETS.userLocationCone}" alt="" style="width:115.34px;height:115.58px;transform:rotate(30.7deg);" />
-        </div>
-
-        <!-- Target destination pin -->
-        <div class="map-pin" style="left:319px;top:586px;z-index:14;">
-          <img src="${meta.pin}" alt="${dest.name}" />
-        </div>
-      </div>
-
+    <div class="screen screen-map-overlay">
       <div class="top-white-scrim"></div>
       ${renderStatusBar('dark')}
 
@@ -187,6 +172,8 @@ export function renderCreateMapScreen() {
         <span>${dest.name}</span>
         <span class="tag">${isAdmin ? 'Admin' : 'Crowdsource'}</span>
       </div>
+
+      <div class="map-drag-hint">Tap map or drag golden square to place</div>
 
       <button type="button" class="btn-amber create-map-cta" data-action="create-open-camera">
         ${t.createBreadcrumbBtn}
@@ -275,27 +262,9 @@ export function renderReviewScreen() {
 export function renderConfirmPlacementScreen() {
   const t = getLang(state.language);
   const dest = getDestination(state.adminSelectedDestId);
-  const meta = CATEGORY_META[dest.category] || CATEGORY_META.services;
 
   return `
-    <div class="screen screen-map">
-      <div class="map-canvas">
-        <div class="confirm-map-wrap">
-          <img class="confirm-map-img" src="${ASSETS.villageMap}" alt="Zoomed placement map" />
-        </div>
-
-        <div class="confirm-user-cone">
-          <img src="${ASSETS.userLocationCone}" alt="" />
-        </div>
-
-        <img class="confirm-services-pin" src="${meta.pin}" alt="${dest.name}" />
-
-        <div
-          class="confirm-crumb-square"
-          title="${escapeAttr(state.draftBreadcrumb.instruction)}"
-        ></div>
-      </div>
-
+    <div class="screen screen-map-overlay">
       <div class="top-white-scrim"></div>
       ${renderStatusBar('dark')}
 
@@ -308,6 +277,8 @@ export function renderConfirmPlacementScreen() {
         <span class="tag">${dest.name}</span>
       </div>
 
+      <div class="map-drag-hint">Drag pin or pan map to fine-tune</div>
+
       <button type="button" class="btn-amber confirm-cta" data-action="confirm-save">
         ${t.confirmBtn}
       </button>
@@ -316,27 +287,10 @@ export function renderConfirmPlacementScreen() {
 }
 
 export function renderCreatedSuccessMapScreen() {
-  const t = getLang(state.language);
   const dest = getDestination(state.adminSelectedDestId);
-  const meta = CATEGORY_META[dest.category] || CATEGORY_META.services;
 
   return `
-    <div class="screen screen-map">
-      <div class="map-canvas">
-        <img class="map-bg-img" src="${ASSETS.villageMap}" alt="Village Map with saved Breadcrumb" />
-
-        <div style="position:absolute;left:252px;top:487px;width:158.18px;height:158.26px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:11;">
-          <img src="${ASSETS.userLocationCone}" alt="" style="width:115.34px;height:115.58px;transform:rotate(30.7deg);" />
-        </div>
-
-        <!-- Newly saved golden breadcrumb square (Figma 200:7732) -->
-        <div class="saved-crumb-marker" style="left:328px;top:555px;"></div>
-
-        <div class="map-pin" style="left:319px;top:586px;z-index:14;">
-          <img src="${meta.pin}" alt="${dest.name}" />
-        </div>
-      </div>
-
+    <div class="screen screen-map-overlay">
       <div class="top-white-scrim"></div>
       ${renderStatusBar('dark')}
 

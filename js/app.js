@@ -1,5 +1,6 @@
 import { ASSETS } from './assets.js';
 import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js';
+import { syncMapbox, recenterMap } from './mapbox.js';
 import { renderModal, renderToast } from './components.js';
 import {
   renderSplashScreen,
@@ -23,6 +24,31 @@ import { renderAccountScreen } from './screens/account.js';
 
 const root = document.getElementById('app-root');
 const fileInput = document.getElementById('camera-file-input');
+
+function defaultDraftLngLat(destId) {
+  const dest = getDestination(destId);
+  return [
+    Number((dest.lngLat[0] - 0.00014).toFixed(6)),
+    Number((dest.lngLat[1] + 0.00022).toFixed(6)),
+  ];
+}
+
+const mapCallbacks = {
+  onSelectDest: (destId) => {
+    setState({ selectedDestId: destId, mapSearch: '' });
+  },
+  onDismissPreview: () => {
+    setState({ selectedDestId: null });
+  },
+  onSelectCrumb: (idx) => {
+    setState({ activeCrumbIndex: idx, drawerExpanded: true });
+  },
+  onMoveDraft: (lngLat) => {
+    state.draftBreadcrumb.lngLat = lngLat;
+    syncMapbox(state, mapCallbacks, { forceCamera: false });
+    showToast('Breadcrumb pin moved', 1400);
+  },
+};
 
 function renderCurrentScreen() {
   switch (state.screen) {
@@ -76,6 +102,7 @@ function render() {
     }
   }
 
+  syncMapbox(state, mapCallbacks);
   syncPrototypeRail();
 }
 
@@ -199,8 +226,7 @@ root.addEventListener('click', (e) => {
           createFlowMode: 'crowdsource',
           adminSelectedDestId: 'nike-lounge',
           draftBreadcrumb: {
-            x: 328,
-            y: 555,
+            lngLat: defaultDraftLngLat('nike-lounge'),
             photo: ASSETS.photoBlueLights,
             instruction: '',
           },
@@ -214,6 +240,10 @@ root.addEventListener('click', (e) => {
       break;
 
     // --- Map & Navigation ---
+    case 'recenter-map':
+      recenterMap();
+      break;
+
     case 'set-filter':
       setState({
         activeFilter: target.dataset.filter,
@@ -318,8 +348,7 @@ root.addEventListener('click', (e) => {
         adminSelectedDestId: target.dataset.dest,
         createFlowMode: 'admin',
         draftBreadcrumb: {
-          x: 328,
-          y: 555,
+          lngLat: defaultDraftLngLat(target.dataset.dest),
           photo: ASSETS.photoBlueLights,
           instruction: '',
         },
@@ -374,12 +403,10 @@ root.addEventListener('click', (e) => {
 
     case 'confirm-save': {
       const dest = getDestination(state.adminSelectedDestId);
+      const placedLngLat = state.draftBreadcrumb.lngLat || defaultDraftLngLat(dest.id);
       const newCrumb = {
         id: 'bc-custom-' + Date.now(),
-        x: 204,
-        y: 312,
-        mapX: 328,
-        mapY: 555,
+        lngLat: [...placedLngLat],
         photo: state.draftBreadcrumb.photo || ASSETS.photoBlueLights,
         instruction:
           state.draftBreadcrumb.instruction.trim() ||
@@ -388,8 +415,7 @@ root.addEventListener('click', (e) => {
       dest.breadcrumbs.push(newCrumb);
       state.savedBreadcrumbsOnMap.push({
         destId: dest.id,
-        x: 328,
-        y: 555,
+        lngLat: [...placedLngLat],
         instruction: newCrumb.instruction,
       });
       navigate('create-saved');
@@ -447,7 +473,6 @@ root.addEventListener('input', (e) => {
     setState({ adminDestSearch: el.value });
   } else if (el.id === 'review-direction-input') {
     state.draftBreadcrumb.instruction = el.value;
-    // Update quick-fill button visibility smoothly if needed
     const quickFill = root.querySelector('.review-quick-fill');
     if (quickFill) {
       quickFill.style.display = el.value.trim() ? 'none' : 'inline-block';
@@ -541,6 +566,11 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
         role: 'admin',
         createFlowMode: 'admin',
         adminSelectedDestId: 'nike-lounge',
+        draftBreadcrumb: {
+          lngLat: defaultDraftLngLat('nike-lounge'),
+          photo: ASSETS.photoBlueLights,
+          instruction: '',
+        },
       });
       break;
     case 'create-camera':
@@ -568,6 +598,11 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
         role: 'athlete',
         createFlowMode: 'crowdsource',
         adminSelectedDestId: 'nike-lounge',
+        draftBreadcrumb: {
+          lngLat: defaultDraftLngLat('nike-lounge'),
+          photo: ASSETS.photoBlueLights,
+          instruction: '',
+        },
       });
       break;
     case 'crowd-camera':

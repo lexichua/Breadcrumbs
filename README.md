@@ -12,6 +12,9 @@ Interactive mobile web prototype of **Breadcrumbs**, the landmark-guided wayfind
 
 ## Running Locally
 
+1. Copy `js/config.example.js` to `js/config.local.js` and paste your Mapbox public token (`pk.*`) — or enter it in the in-app prompt (saved to `localStorage`).
+2. Start a local static server:
+
 ```bash
 python3 -m http.server 8095
 ```

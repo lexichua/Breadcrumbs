@@ -7,7 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js"></script>
 </head>
 <body>
   <div class="workspace-stage">
@@ -72,13 +74,19 @@
 
     <!-- iPhone 16 / 17 Pro 402x874 Frame -->
     <main class="phone-shell">
-      <div class="phone-viewport" id="app-root" role="application" aria-label="Breadcrumbs Mobile App"></div>
+      <div class="phone-viewport" id="phone-viewport" role="application" aria-label="Breadcrumbs Mobile App">
+        <!-- Persistent interactive Mapbox GL JS layer -->
+        <div id="mapbox-layer" class="mapbox-layer" aria-label="Interactive Village Map"></div>
+        <!-- UI overlays & non-map screens -->
+        <div id="app-root" class="ui-overlay-root"></div>
+      </div>
     </main>
   </div>
 
   <!-- Hidden file input for optional custom landmark photo capture -->
   <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none" />
 
+  <script src="js/config.local.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

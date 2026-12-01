@@ -1,0 +1,441 @@
+import { ASSETS } from './assets.js';
+import { CATEGORY_META, VILLAGE_CENTER, USER_LOCATION } from './data.js';
+import { getDestination } from './state.js';
+
+const STORAGE_KEY = 'breadcrumbs_mapbox_token';
+
+function getMapboxToken() {
+  return (
+    (typeof window !== 'undefined' && window.BREADCRUMBS_MAPBOX_TOKEN) ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY)) ||
+    ''
+  ).trim();
+}
+
+export function setMapboxToken(token) {
+  const clean = String(token || '').trim();
+  if (!clean) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, clean);
+  } catch (_) {}
+  if (typeof window !== 'undefined') {
+    window.BREADCRUMBS_MAPBOX_TOKEN = clean;
+  }
+}
+
+const MAP_SCREENS = new Set([
+  'map',
+  'nav-active',
+  'create-map',
+  'create-confirm',
+  'create-saved',
+]);
+
+let mapInstance = null;
+let mapLoaded = false;
+let activeMarkers = [];
+let lastCameraKey = '';
+let currentCallbacks = {};
+let currentStateRef = null;
+
+export function isMapScreen(screen) {
+  return MAP_SCREENS.has(screen);
+}
+
+function ensureMapInitialized() {
+  if (mapInstance) return mapInstance;
+  const container = document.getElementById('mapbox-layer');
+  if (!container || typeof window.mapboxgl === 'undefined') return null;
+
+  const token = getMapboxToken();
+  if (!token) {
+    renderTokenPrompt(container);
+    return null;
+  }
+
+  container.innerHTML = '';
+  window.mapboxgl.accessToken = token;
+
+  mapInstance = new window.mapboxgl.Map({
+    container,
+    style: 'mapbox://styles/mapbox/streets-v12',
+    center: VILLAGE_CENTER,
+    zoom: 15.85,
+    pitch: 0,
+    bearing: 0,
+    attributionControl: false,
+    antialias: true,
+  });
+
+  mapInstance.addControl(
+    new window.mapboxgl.AttributionControl({ compact: true }),
+    'bottom-right'
+  );
+
+  mapInstance.on('load', () => {
+    mapLoaded = true;
+    // Empty GeoJSON route source for Active Navigation walking path
+    mapInstance.addSource('nav-route', {
+      type: 'geojson',
+      data: emptyFeatureCollection(),
+    });
+
+    mapInstance.addLayer({
+      id: 'nav-route-casing',
+      type: 'line',
+      source: 'nav-route',
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': '#ffffff',
+        'line-width': 7.5,
+        'line-opacity': 0.85,
+      },
+    });
+
+    mapInstance.addLayer({
+      id: 'nav-route-dashed',
+      type: 'line',
+      source: 'nav-route',
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': '#242424',
+        'line-width': 4,
+        'line-dasharray': [2.2, 2.2],
+      },
+    });
+
+    if (currentStateRef) {
+      syncMapbox(currentStateRef, currentCallbacks, { forceCamera: false });
+    }
+  });
+
+  // Tap map to dismiss preview or reposition draft breadcrumb
+  mapInstance.on('click', (e) => {
+    if (!currentStateRef) return;
+    const screen = currentStateRef.screen;
+
+    if (screen === 'map' && currentStateRef.selectedDestId) {
+      currentCallbacks.onDismissPreview?.();
+    } else if (screen === 'create-map' || screen === 'create-confirm') {
+      const lngLat = [Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))];
+      currentCallbacks.onMoveDraft?.(lngLat);
+    }
+  });
+
+  return mapInstance;
+}
+
+function emptyFeatureCollection() {
+  return { type: 'FeatureCollection', features: [] };
+}
+
+function clearMarkers() {
+  activeMarkers.forEach((m) => m.remove());
+  activeMarkers = [];
+}
+
+function updateRouteLine(coords) {
+  if (!mapInstance || !mapLoaded) return;
+  const src = mapInstance.getSource('nav-route');
+  if (!src) return;
+
+  if (!coords || coords.length < 2) {
+    src.setData(emptyFeatureCollection());
+    return;
+  }
+
+  src.setData({
+    type: 'Feature',
+    geometry: {
+      type: 'LineString',
+      coordinates: coords,
+    },
+  });
+}
+
+function addUserMarker(lngLat, rotationDeg = 0) {
+  const el = document.createElement('div');
+  el.className = 'mb-user-marker';
+  const img = document.createElement('img');
+  img.src = ASSETS.userLocationCone;
+  img.alt = 'Your location';
+  if (rotationDeg) {
+    img.style.transform = `rotate(${rotationDeg}deg)`;
+  }
+  el.appendChild(img);
+
+  const marker = new window.mapboxgl.Marker({ element: el, anchor: 'center' })
+    .setLngLat(lngLat)
+    .addTo(mapInstance);
+  activeMarkers.push(marker);
+}
+
+function addDestinationMarker(dest, { selected = false, clickable = true } = {}) {
+  const meta = CATEGORY_META[dest.category] || CATEGORY_META.services;
+  const el = document.createElement('div');
+  el.className = `mb-pin-marker ${selected ? 'selected-teardrop' : ''}`;
+  el.title = dest.name;
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', dest.name);
+
+  const img = document.createElement('img');
+  img.src = selected && dest.category === 'services' ? ASSETS.pinServicesSelected : meta.pin;
+  img.alt = dest.name;
+  el.appendChild(img);
+
+  if (clickable) {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      currentCallbacks.onSelectDest?.(dest.id);
+    });
+  }
+
+  const marker = new window.mapboxgl.Marker({
+    element: el,
+    anchor: selected ? 'bottom' : 'center',
+  })
+    .setLngLat(dest.lngLat)
+    .addTo(mapInstance);
+  activeMarkers.push(marker);
+}
+
+function addBreadcrumbMarker(lngLat, { active = false, draft = false, savedSmall = false, title = '', onClick, onDragEnd } = {}) {
+  const el = document.createElement('div');
+  el.className = [
+    'mb-crumb-marker',
+    active ? 'active' : '',
+    draft ? 'draft' : '',
+    savedSmall ? 'saved-small' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  if (title) el.title = title;
+
+  if (onClick) {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      onClick();
+    });
+  }
+
+  const marker = new window.mapboxgl.Marker({
+    element: el,
+    anchor: 'center',
+    draggable: Boolean(draft),
+  })
+    .setLngLat(lngLat)
+    .addTo(mapInstance);
+
+  if (draft && onDragEnd) {
+    marker.on('dragend', () => {
+      const pos = marker.getLngLat();
+      onDragEnd([Number(pos.lng.toFixed(6)), Number(pos.lat.toFixed(6))]);
+    });
+  }
+
+  activeMarkers.push(marker);
+}
+
+export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) {
+  currentStateRef = state;
+  currentCallbacks = callbacks;
+
+  const container = document.getElementById('mapbox-layer');
+  if (!container) return;
+
+  const visible = isMapScreen(state.screen);
+  container.classList.toggle('hidden', !visible);
+  container.classList.toggle('no-nav-bar', state.screen !== 'map');
+
+  if (!visible) return;
+
+  const map = ensureMapInitialized();
+  if (!map) return;
+
+  // Ensure Mapbox knows viewport size after becoming visible
+  requestAnimationFrame(() => map.resize());
+
+  clearMarkers();
+
+  // 1. EXPLORE VILLAGE MAP
+  if (state.screen === 'map') {
+    updateRouteLine(null);
+
+    const visiblePins = state.destinations.filter((d) => {
+      if (state.activeFilter === 'all') return true;
+      return d.category === state.activeFilter;
+    });
+
+    visiblePins.forEach((d) => {
+      const isSelected = state.selectedDestId === d.id;
+      addDestinationMarker(d, { selected: isSelected, clickable: true });
+    });
+
+    // Show newly saved breadcrumbs on the overview map
+    state.savedBreadcrumbsOnMap.forEach((bc) => {
+      addBreadcrumbMarker(bc.lngLat, {
+        savedSmall: true,
+        title: bc.instruction,
+        onClick: () => callbacks.onSelectDest?.(bc.destId),
+      });
+    });
+
+    addUserMarker(USER_LOCATION, 0);
+
+    const camKey = state.selectedDestId
+      ? `map-preview:${state.selectedDestId}`
+      : `map-explore:${state.activeFilter}`;
+
+    if (forceCamera || camKey !== lastCameraKey) {
+      lastCameraKey = camKey;
+      if (state.selectedDestId) {
+        const dest = getDestination(state.selectedDestId);
+        map.flyTo({
+          center: dest.lngLat,
+          zoom: 17.2,
+          bearing: 0,
+          pitch: 0,
+          padding: { top: 150, bottom: 260, left: 20, right: 20 },
+          duration: 650,
+        });
+      } else {
+        map.flyTo({
+          center: VILLAGE_CENTER,
+          zoom: 15.85,
+          bearing: 0,
+          pitch: 0,
+          padding: { top: 140, bottom: 96, left: 0, right: 0 },
+          duration: 650,
+        });
+      }
+    }
+    return;
+  }
+
+  // 2. ACTIVE NAVIGATION
+  if (state.screen === 'nav-active') {
+    const dest = getDestination(state.navDestId);
+    const crumbs = dest.breadcrumbs || [];
+    const safeIdx = Math.max(0, Math.min(state.activeCrumbIndex, Math.max(0, crumbs.length - 1)));
+
+    const routeCoords = [
+      USER_LOCATION,
+      ...crumbs.map((c) => c.lngLat),
+      dest.lngLat,
+    ];
+    updateRouteLine(routeCoords);
+
+    addUserMarker(USER_LOCATION, -42);
+    addDestinationMarker(dest, { selected: false, clickable: false });
+
+    crumbs.forEach((crumb, idx) => {
+      addBreadcrumbMarker(crumb.lngLat, {
+        active: state.drawerExpanded && idx === safeIdx,
+        title: `Step ${idx + 1}: ${crumb.instruction}`,
+        onClick: () => callbacks.onSelectCrumb?.(idx),
+      });
+    });
+
+    const camKey = state.drawerExpanded
+      ? `nav-crumb:${dest.id}:${safeIdx}`
+      : `nav-overview:${dest.id}`;
+
+    if (forceCamera || camKey !== lastCameraKey) {
+      lastCameraKey = camKey;
+      if (state.drawerExpanded && crumbs[safeIdx]) {
+        map.flyTo({
+          center: crumbs[safeIdx].lngLat,
+          zoom: 17.7,
+          bearing: -25,
+          pitch: 18,
+          padding: { top: 185, bottom: 430, left: 24, right: 24 },
+          duration: 550,
+        });
+      } else {
+        const midLng = (USER_LOCATION[0] + dest.lngLat[0]) / 2;
+        const midLat = (USER_LOCATION[1] + dest.lngLat[1]) / 2;
+        map.flyTo({
+          center: [midLng, midLat],
+          zoom: 17.1,
+          bearing: -25,
+          pitch: 15,
+          padding: { top: 185, bottom: 110, left: 24, right: 24 },
+          duration: 650,
+        });
+      }
+    }
+    return;
+  }
+
+  // 3 & 4. CREATE BREADCRUMB PLACEMENT / CONFIRM / SAVED
+  if (state.screen === 'create-map' || state.screen === 'create-confirm' || state.screen === 'create-saved') {
+    updateRouteLine(null);
+    const dest = getDestination(state.adminSelectedDestId);
+    const draftLngLat = state.draftBreadcrumb.lngLat || [
+      dest.lngLat[0] - 0.00015,
+      dest.lngLat[1] + 0.00022,
+    ];
+
+    addUserMarker([dest.lngLat[0] - 0.00025, dest.lngLat[1] + 0.00028], 30);
+    addDestinationMarker(dest, { selected: false, clickable: false });
+
+    if (state.screen === 'create-saved') {
+      addBreadcrumbMarker(draftLngLat, { savedSmall: true, title: 'Saved breadcrumb' });
+    } else {
+      addBreadcrumbMarker(draftLngLat, {
+        draft: true,
+        title: 'Drag or tap map to place breadcrumb',
+        onDragEnd: (pos) => callbacks.onMoveDraft?.(pos),
+      });
+    }
+
+    const camKey = `${state.screen}:${dest.id}`;
+    if (forceCamera || camKey !== lastCameraKey) {
+      lastCameraKey = camKey;
+      const targetZoom = state.screen === 'create-confirm' ? 18.25 : 16.95;
+      map.flyTo({
+        center: draftLngLat,
+        zoom: targetZoom,
+        bearing: state.screen === 'create-confirm' ? -20 : 0,
+        pitch: 0,
+        padding: { top: 110, bottom: 110, left: 20, right: 20 },
+        duration: 600,
+      });
+    }
+  }
+}
+
+export function recenterMap() {
+  if (!currentStateRef) return;
+  syncMapbox(currentStateRef, currentCallbacks, { forceCamera: true });
+}
+
+function renderTokenPrompt(container) {
+  if (container.querySelector('.token-prompt-card')) return;
+  container.innerHTML = `
+    <div class="token-prompt-card" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#edf0f2;">
+      <div style="background:#fff;border-radius:16px;padding:20px;width:100%;max-width:330px;box-shadow:0 8px 24px rgba(0,0,0,0.08);text-align:center;">
+        <h3 style="font-family:var(--font-heading);font-size:17px;margin-bottom:8px;color:#242424;">Connect Mapbox Token</h3>
+        <p style="font-size:12.5px;line-height:1.45;color:#6c6c6c;margin-bottom:14px;">
+          Paste your Mapbox public token (<code>pk.*</code>) to enable the interactive LA28 Village map. Stored locally in your browser only.
+        </p>
+        <input id="mb-token-input" type="text" placeholder="pk.eyJ1..." style="width:100%;height:42px;border:1px solid #d4d8de;border-radius:10px;padding:0 12px;font-size:13px;margin-bottom:10px;outline:none;" />
+        <button id="mb-token-save" type="button" style="width:100%;height:42px;border-radius:12px;background:#2d2d2d;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">Load Interactive Map</button>
+      </div>
+    </div>
+  `;
+  container.querySelector('#mb-token-save')?.addEventListener('click', () => {
+    const val = container.querySelector('#mb-token-input')?.value?.trim();
+    if (!val) return;
+    setMapboxToken(val);
+    if (currentStateRef) {
+      syncMapbox(currentStateRef, currentCallbacks, { forceCamera: true });
+    }
+  });
+}
