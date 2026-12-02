@@ -5,6 +5,7 @@ import {
   USER_LOCATION,
   VILLAGE_MAX_BOUNDS,
   UCLA_HILL_BOUNDARY,
+  getActiveBreadcrumbs,
 } from './data.js';
 import { getDestination } from './state.js';
 
@@ -273,10 +274,18 @@ function clearMarkers() {
   activeMarkers = [];
 }
 
-function updateRouteLine(coords) {
+function updateRouteLine(coords, { accessible = false } = {}) {
   if (!mapInstance || !mapLoaded) return;
   const src = mapInstance.getSource('nav-route');
   if (!src) return;
+
+  if (mapInstance.getLayer('nav-route-dashed')) {
+    mapInstance.setPaintProperty(
+      'nav-route-dashed',
+      'line-color',
+      accessible ? '#1e9fd4' : '#242424'
+    );
+  }
 
   if (!coords || coords.length < 2) {
     src.setData(emptyFeatureCollection());
@@ -324,7 +333,7 @@ function addDestinationMarker(dest, { selected = false, dimmed = false, clickabl
   el.setAttribute('aria-label', dest.name);
 
   const img = document.createElement('img');
-  img.src = selected && dest.category === 'services' ? ASSETS.pinServicesSelected : meta.pin;
+  img.src = selected ? (meta.selectedPin || meta.pin) : meta.pin;
   img.alt = dest.name;
   el.appendChild(img);
 
@@ -344,11 +353,15 @@ function addDestinationMarker(dest, { selected = false, dimmed = false, clickabl
   activeMarkers.push(marker);
 }
 
-function addBreadcrumbMarker(lngLat, { active = false, draft = false, savedSmall = false, title = '', onClick, onDragEnd } = {}) {
+function addBreadcrumbMarker(
+  lngLat,
+  { active = false, accessible = false, draft = false, savedSmall = false, title = '', onClick, onDragEnd } = {}
+) {
   const el = document.createElement('div');
   el.className = [
     'mb-crumb-marker',
     active ? 'active' : '',
+    accessible ? 'accessible' : '',
     draft ? 'draft' : '',
     savedSmall ? 'saved-small' : '',
   ]
@@ -463,7 +476,8 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
   if (state.screen === 'nav-active') {
     setPreviewDim(false);
     const dest = getDestination(state.navDestId);
-    const crumbs = dest.breadcrumbs || [];
+    const isAccessible = Boolean(state.accessibleRoute);
+    const crumbs = getActiveBreadcrumbs(dest, isAccessible);
     const safeIdx = Math.max(0, Math.min(state.activeCrumbIndex, Math.max(0, crumbs.length - 1)));
 
     const routeCoords = [
@@ -471,7 +485,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
       ...crumbs.map((c) => c.lngLat),
       dest.lngLat,
     ];
-    updateRouteLine(routeCoords);
+    updateRouteLine(routeCoords, { accessible: isAccessible });
 
     addUserMarker(USER_LOCATION, -42);
     addDestinationMarker(dest, { selected: false, clickable: false });
@@ -479,14 +493,16 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
     crumbs.forEach((crumb, idx) => {
       addBreadcrumbMarker(crumb.lngLat, {
         active: state.drawerExpanded && idx === safeIdx,
+        accessible: isAccessible,
         title: `Step ${idx + 1}: ${crumb.instruction}`,
         onClick: () => callbacks.onSelectCrumb?.(idx),
       });
     });
 
+    const routeMode = isAccessible ? 'acc' : 'std';
     const camKey = state.drawerExpanded
-      ? `nav-crumb:${dest.id}:${safeIdx}`
-      : `nav-overview:${dest.id}`;
+      ? `nav-crumb:${dest.id}:${routeMode}:${safeIdx}`
+      : `nav-overview:${dest.id}:${routeMode}`;
 
     if (forceCamera || camKey !== lastCameraKey) {
       lastCameraKey = camKey;
@@ -500,11 +516,13 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
           duration: 550,
         });
       } else {
-        const midLng = (USER_LOCATION[0] + dest.lngLat[0]) / 2;
-        const midLat = (USER_LOCATION[1] + dest.lngLat[1]) / 2;
+        const sumLng = routeCoords.reduce((acc, pt) => acc + pt[0], 0);
+        const sumLat = routeCoords.reduce((acc, pt) => acc + pt[1], 0);
+        const midLng = sumLng / routeCoords.length;
+        const midLat = sumLat / routeCoords.length;
         map.flyTo({
           center: [midLng, midLat],
-          zoom: 17.3,
+          zoom: 17.2,
           bearing: -25,
           pitch: 12,
           padding: scaledPadding(195, 110, 24, 24),

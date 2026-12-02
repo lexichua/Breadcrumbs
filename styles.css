@@ -362,6 +362,7 @@ button {
 .mb-pin-marker img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
   display: block;
   filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.18));
   pointer-events: none;
@@ -414,6 +415,10 @@ button {
 .mb-crumb-marker.active {
   border-color: var(--text-primary);
   transform: scale(1.16);
+}
+
+.mb-crumb-marker.accessible {
+  background: var(--accent-blue);
 }
 
 .mb-crumb-marker.draft {
@@ -1773,19 +1778,6 @@ button {
   display: block;
 }
 
-.crumb-accessible-badge {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(63, 198, 247, 0.94);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-
 .crumb-dots {
   display: flex;
   align-items: center;
@@ -1808,6 +1800,10 @@ button {
 
 .crumb-dot.active {
   background: var(--accent-gold);
+}
+
+.crumb-dot.active.accessible {
+  background: var(--accent-blue);
 }
 
 .crumb-instruction {
@@ -1871,6 +1867,15 @@ button {
 
 .crumb-nav-btn.next:hover {
   background: var(--accent-gold-hover);
+}
+
+.crumb-nav-btn.next.accessible {
+  background: var(--accent-blue);
+  color: var(--text-dark);
+}
+
+.crumb-nav-btn.next.accessible:hover {
+  background: #28b7eb;
 }
 
 .crumb-chevron {

@@ -1,4 +1,5 @@
 import { ASSETS } from './assets.js';
+import { getActiveBreadcrumbs } from './data.js';
 import { getLang } from './i18n.js';
 import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js';
 import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js';
@@ -396,10 +397,15 @@ root.addEventListener('click', (e) => {
       setState({ selectedDestId: null });
       break;
 
-    case 'toggle-accessible':
-      setState({ accessibleRoute: !state.accessibleRoute });
-      showToast(state.accessibleRoute ? 'Step-free route enabled' : 'Standard walking route');
+    case 'toggle-accessible': {
+      const nextAccessible = !state.accessibleRoute;
+      setState({
+        accessibleRoute: nextAccessible,
+        activeCrumbIndex: 0,
+      });
+      showToast(nextAccessible ? 'Step-free route enabled' : 'Standard walking route');
       break;
+    }
 
     case 'start-navigation':
       navigate('nav-active', {
@@ -441,7 +447,8 @@ root.addEventListener('click', (e) => {
 
     case 'crumb-next': {
       const dest = getDestination(state.navDestId);
-      const maxIdx = Math.max(0, dest.breadcrumbs.length - 1);
+      const crumbs = getActiveBreadcrumbs(dest, state.accessibleRoute);
+      const maxIdx = Math.max(0, crumbs.length - 1);
       if (state.activeCrumbIndex < maxIdx) {
         setState({ activeCrumbIndex: state.activeCrumbIndex + 1 });
       } else {

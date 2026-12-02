@@ -41,28 +41,28 @@ export const CATEGORY_META = {
     pin: ASSETS.pinFood,
     listIcon: ASSETS.iconFoodList,
     badge: ASSETS.iconFoodList,
-    selectedPin: ASSETS.pinFood,
+    selectedPin: ASSETS.pinFoodSelected,
   },
   sports: {
     label: 'Sports Facility',
     pin: ASSETS.pinSports,
     listIcon: ASSETS.iconSportsList,
     badge: ASSETS.iconSportsList,
-    selectedPin: ASSETS.pinSports,
+    selectedPin: ASSETS.pinSportsSelected,
   },
   medical: {
     label: 'Medical',
     pin: ASSETS.pinMedical,
     listIcon: ASSETS.iconMedicalList,
     badge: ASSETS.iconMedicalList,
-    selectedPin: ASSETS.pinMedical,
+    selectedPin: ASSETS.pinMedicalSelected,
   },
   transit: {
     label: 'Transit',
     pin: ASSETS.pinTransit,
     listIcon: ASSETS.iconTransitList,
     badge: ASSETS.iconTransitList,
-    selectedPin: ASSETS.pinTransit,
+    selectedPin: ASSETS.pinTransitSelected,
   },
 };
 
@@ -83,21 +83,38 @@ export const INITIAL_DESTINATIONS = [
         lngLat: [-118.4507, 34.0712],
         photo: ASSETS.photoWaterFountain,
         instruction: 'Turn right when you see this water fountain.',
-        accessibleNote: 'Wide flat corridor — follow right past the drinking fountain.',
       },
       {
         id: 'bc-2',
         lngLat: [-118.4501, 34.0718],
         photo: ASSETS.photoElevator,
         instruction: 'Take this elevator up to the third floor.',
-        accessibleNote: 'ADA accessible elevator directly up to the third floor.',
       },
       {
         id: 'bc-3',
         lngLat: [-118.4496, 34.0719],
         photo: ASSETS.photoBlueLights,
         instruction: 'Walk to the room with the blue lights.',
-        accessibleNote: 'Step-free entrance straight to the room with the blue lights.',
+      },
+    ],
+    accessibleBreadcrumbs: [
+      {
+        id: 'bc-acc-1',
+        lngLat: [-118.45045, 34.07062],
+        photo: ASSETS.photoWaterFountain,
+        instruction: 'Follow the flat De Neve ramp past the lower water fountain alcove.',
+      },
+      {
+        id: 'bc-acc-2',
+        lngLat: [-118.44955, 34.07088],
+        photo: ASSETS.photoElevator,
+        instruction: 'Enter the ADA elevator lobby on the left and ride to the third floor.',
+      },
+      {
+        id: 'bc-acc-3',
+        lngLat: [-118.44922, 34.07136],
+        photo: ASSETS.photoBlueLights,
+        instruction: 'Continue down the step-free hallway to the room with the blue lights.',
       },
     ],
   },
@@ -121,6 +138,20 @@ export const INITIAL_DESTINATIONS = [
         lngLat: [-118.4516, 34.0719],
         photo: ASSETS.photoElevator,
         instruction: 'Take the main dining elevator to the terrace entrance',
+      },
+    ],
+    accessibleBreadcrumbs: [
+      {
+        id: 'vc-acc-1',
+        lngLat: [-118.45085, 34.07132],
+        photo: ASSETS.photoWaterFountain,
+        instruction: 'Follow the step-free paved ramp east past the water fountain.',
+      },
+      {
+        id: 'vc-acc-2',
+        lngLat: [-118.45105, 34.07195],
+        photo: ASSETS.photoElevator,
+        instruction: 'Take the ADA dining terrace elevator directly into The Village Cafe.',
       },
     ],
   },
@@ -370,3 +401,34 @@ export const INITIAL_DESTINATIONS = [
     ],
   },
 ];
+
+export function getActiveBreadcrumbs(dest, isAccessible = false) {
+  if (!dest) return [];
+  const standard = dest.breadcrumbs || [];
+  if (!isAccessible) return standard;
+  if (Array.isArray(dest.accessibleBreadcrumbs) && dest.accessibleBreadcrumbs.length > 0) {
+    return dest.accessibleBreadcrumbs;
+  }
+  // Fallback prototype step-free detour for destinations without custom accessibleBreadcrumbs
+  const [uLng, uLat] = USER_LOCATION;
+  const [dLng, dLat] = dest.lngLat || VILLAGE_CENTER;
+  const dx = dLng - uLng;
+  const dy = dLat - uLat;
+  const len = Math.hypot(dx, dy) || 1;
+  // Perpendicular unit vector scaled to a visible ~45m detour
+  const perpLng = (dy / len) * 0.00042;
+  const perpLat = (-dx / len) * 0.00042;
+
+  return standard.map((crumb, idx) => ({
+    ...crumb,
+    id: `${crumb.id}-acc`,
+    lngLat: [
+      Number((crumb.lngLat[0] + perpLng).toFixed(6)),
+      Number((crumb.lngLat[1] + perpLat).toFixed(6)),
+    ],
+    instruction:
+      idx === 0
+        ? `Follow the step-free paved ramp detour toward ${dest.name}.`
+        : `Continue along the accessible level path to ${dest.name}.`,
+  }));
+}

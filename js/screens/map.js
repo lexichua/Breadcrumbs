@@ -1,5 +1,5 @@
 import { ASSETS } from '../assets.js';
-import { CATEGORY_META } from '../data.js';
+import { CATEGORY_META, getActiveBreadcrumbs } from '../data.js';
 import { getLang } from '../i18n.js';
 import { state, getDestination } from '../state.js';
 import {
@@ -196,7 +196,8 @@ export function renderMapScreen() {
 export function renderActiveNavigationScreen() {
   const t = getLang(state.language);
   const dest = getDestination(state.navDestId);
-  const crumbs = dest.breadcrumbs || [];
+  const isAccessible = Boolean(state.accessibleRoute);
+  const crumbs = getActiveBreadcrumbs(dest, isAccessible);
   const safeIndex = Math.max(0, Math.min(state.activeCrumbIndex, Math.max(0, crumbs.length - 1)));
   const activeCrumb = crumbs[safeIndex];
 
@@ -249,11 +250,6 @@ export function renderActiveNavigationScreen() {
 
             <div class="crumb-photo-frame" data-action="expand-drawer-if-collapsed">
               <img src="${activeCrumb.photo}" alt="Landmark photo for step ${safeIndex + 1}" />
-              ${
-                state.accessibleRoute && activeCrumb.accessibleNote
-                  ? `<span class="crumb-accessible-badge">Step-Free Cue</span>`
-                  : ''
-              }
             </div>
 
             <div class="crumb-dots" role="tablist" aria-label="Breadcrumb steps">
@@ -262,7 +258,7 @@ export function renderActiveNavigationScreen() {
                   (_, idx) => `
                   <button
                     type="button"
-                    class="crumb-dot ${idx === safeIndex ? 'active' : ''}"
+                    class="crumb-dot ${idx === safeIndex ? 'active' : ''} ${isAccessible ? 'accessible' : ''}"
                     data-action="open-crumb"
                     data-index="${idx}"
                     aria-label="Go to step ${idx + 1}"
@@ -274,11 +270,7 @@ export function renderActiveNavigationScreen() {
             </div>
 
             <p class="crumb-instruction">
-              ${
-                state.accessibleRoute && activeCrumb.accessibleNote
-                  ? activeCrumb.accessibleNote
-                  : activeCrumb.instruction
-              }
+              ${activeCrumb.instruction}
             </p>
 
             <div class="crumb-actions">
@@ -295,7 +287,7 @@ export function renderActiveNavigationScreen() {
 
               <button
                 type="button"
-                class="crumb-nav-btn next"
+                class="crumb-nav-btn next ${isAccessible ? 'accessible' : ''}"
                 data-action="crumb-next"
               >
                 <span>${safeIndex >= crumbs.length - 1 ? 'Done' : t.nextBtn}</span>
