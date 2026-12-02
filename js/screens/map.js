@@ -31,110 +31,126 @@ export function renderMapScreen() {
   const t = getLang(state.language);
   const selectedDest = state.selectedDestId ? getDestination(state.selectedDestId) : null;
 
-  // Search dropdown matches
   const q = state.mapSearch.trim().toLowerCase();
-  const searchMatches = q
-    ? state.destinations.filter(
-        (d) =>
-          d.name.toLowerCase().includes(q) ||
-          d.description.toLowerCase().includes(q) ||
-          d.category.toLowerCase().includes(q)
-      )
-    : [];
+  const isSearching = state.mapSearchOpen || Boolean(q);
+  const searchMatches = state.destinations.filter((d) => {
+    if (!q) return true;
+    return (
+      d.name.toLowerCase().includes(q) ||
+      d.description.toLowerCase().includes(q) ||
+      d.category.toLowerCase().includes(q)
+    );
+  });
 
   return `
     <div class="screen screen-map-overlay">
       <div class="top-white-scrim"></div>
       ${renderStatusBar('dark')}
 
-      <!-- Floating Search Pill -->
-      <div class="map-search-wrap">
-        ${renderSearchGlyph()}
-        <input
-          type="text"
-          class="map-search-input"
-          id="map-search-input"
-          placeholder="${t.mapSearch}"
-          value="${escapeAttr(state.mapSearch)}"
-          autocomplete="off"
-        />
+      ${isSearching ? `<div class="search-sheet-backdrop" data-action="close-map-search"></div>` : ''}
+
+      <!-- Floating Search Pill -> Expands into Attached Search Sheet -->
+      <div class="map-search-wrap ${isSearching ? 'sheet-open' : ''}">
+        <div class="map-search-bar-row">
+          ${renderSearchGlyph()}
+          <input
+            type="text"
+            class="map-search-input"
+            id="map-search-input"
+            placeholder="${t.mapSearch}"
+            value="${escapeAttr(state.mapSearch)}"
+            autocomplete="off"
+          />
+          ${
+            isSearching
+              ? `<button type="button" class="map-search-clear" data-action="clear-map-search" aria-label="${q ? 'Clear search' : 'Close search'}">&times;</button>`
+              : ''
+          }
+        </div>
+
         ${
-          state.mapSearch
-            ? `<button type="button" class="map-search-clear" data-action="clear-map-search" aria-label="Clear search">&times;</button>`
-            : ''
-        }
-        ${
-          q
+          isSearching
             ? `
-            <div class="map-search-results">
-              ${
-                searchMatches.length
-                  ? searchMatches
-                      .slice(0, 6)
-                      .map((d) => {
-                        const meta = CATEGORY_META[d.category] || CATEGORY_META.services;
-                        return `
-                          <button type="button" class="map-search-item" data-action="select-pin" data-dest="${d.id}">
-                            <img src="${meta.listIcon}" alt="" />
-                            <div>
-                              <div class="map-search-item-title">${d.name}</div>
-                              <div class="map-search-item-sub">${d.distance}</div>
-                            </div>
-                          </button>
-                        `;
-                      })
-                      .join('')
-                  : `<div style="padding:12px;text-align:center;font-size:13px;color:#969696;">No destinations found</div>`
-              }
+            <div class="map-search-sheet-body" role="listbox" aria-label="Village locations">
+              <div class="search-sheet-meta">
+                <span>${q ? `${searchMatches.length} result${searchMatches.length === 1 ? '' : 's'}` : `All LA28 Village Locations (${searchMatches.length})`}</span>
+              </div>
+              <div class="map-search-results">
+                ${
+                  searchMatches.length
+                    ? searchMatches
+                        .map((d) => {
+                          const meta = CATEGORY_META[d.category] || CATEGORY_META.services;
+                          return `
+                            <button type="button" class="map-search-item" data-action="select-pin" data-dest="${d.id}" role="option">
+                              <img src="${meta.listIcon}" alt="" />
+                              <div class="map-search-item-info">
+                                <div class="map-search-item-title">${d.name}</div>
+                                <div class="map-search-item-sub">${d.description}</div>
+                              </div>
+                              <span class="map-search-item-dist">${d.distance.split('•')[0].trim()}</span>
+                            </button>
+                          `;
+                        })
+                        .join('')
+                    : `<div class="search-empty-state">No matching Village locations</div>`
+                }
+              </div>
             </div>
           `
             : ''
         }
       </div>
 
-      <!-- Category Filter Chips -->
-      <div class="filter-row" role="tablist" aria-label="Filter destinations">
-        <button
-          type="button"
-          class="filter-chip all-chip ${state.activeFilter === 'all' ? 'active-all' : ''}"
-          data-action="set-filter"
-          data-filter="all"
-        >
-          <span>${t.filterAll}</span>
-        </button>
+      <!-- Category Filter Chips (hidden while search sheet is open) -->
+      ${
+        !isSearching
+          ? `
+          <div class="filter-row" role="tablist" aria-label="Filter destinations">
+            <button
+              type="button"
+              class="filter-chip all-chip ${state.activeFilter === 'all' ? 'active-all' : ''}"
+              data-action="set-filter"
+              data-filter="all"
+            >
+              <span>${t.filterAll}</span>
+            </button>
 
-        <button
-          type="button"
-          class="filter-chip ${state.activeFilter === 'dining' ? 'active-dining' : ''}"
-          data-action="set-filter"
-          data-filter="dining"
-        >
-          <img src="${ASSETS.filterDiningIcon}" alt="" style="height:19px;" />
-          <span>${t.filterDining}</span>
-        </button>
+            <button
+              type="button"
+              class="filter-chip ${state.activeFilter === 'dining' ? 'active-dining' : ''}"
+              data-action="set-filter"
+              data-filter="dining"
+            >
+              <img src="${ASSETS.filterDiningIcon}" alt="" style="height:19px;" />
+              <span>${t.filterDining}</span>
+            </button>
 
-        <button
-          type="button"
-          class="filter-chip ${state.activeFilter === 'services' ? 'active-services' : ''}"
-          data-action="set-filter"
-          data-filter="services"
-        >
-          <img src="${ASSETS.filterServicesIcon}" alt="" style="height:18px;" />
-          <span>${t.filterServices}</span>
-        </button>
+            <button
+              type="button"
+              class="filter-chip ${state.activeFilter === 'services' ? 'active-services' : ''}"
+              data-action="set-filter"
+              data-filter="services"
+            >
+              <img src="${ASSETS.filterServicesIcon}" alt="" style="height:18px;" />
+              <span>${t.filterServices}</span>
+            </button>
 
-        <button
-          type="button"
-          class="filter-chip ${state.activeFilter === 'sports' ? 'active-sports' : ''}"
-          data-action="set-filter"
-          data-filter="sports"
-        >
-          <img src="${ASSETS.filterSportsIcon}" alt="" style="height:10px;" />
-          <span>${t.filterSports}</span>
-        </button>
-      </div>
+            <button
+              type="button"
+              class="filter-chip ${state.activeFilter === 'sports' ? 'active-sports' : ''}"
+              data-action="set-filter"
+              data-filter="sports"
+            >
+              <img src="${ASSETS.filterSportsIcon}" alt="" style="height:10px;" />
+              <span>${t.filterSports}</span>
+            </button>
+          </div>
+        `
+          : ''
+      }
 
-      ${!selectedDest ? renderRecenterButton() : ''}
+      ${!selectedDest && !isSearching ? renderRecenterButton() : ''}
 
       <!-- Destination Preview Bottom Sheet (Figma 180:5533) -->
       ${

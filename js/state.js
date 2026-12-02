@@ -26,6 +26,7 @@ export const state = {
   destinations: structuredClone(INITIAL_DESTINATIONS),
   activeFilter: 'all', // 'all' | 'dining' | 'services' | 'sports'
   mapSearch: '',
+  mapSearchOpen: false,
   selectedDestId: null, // destination preview bottom sheet
   navDestId: 'nike-lounge', // active navigation destination
   accessibleRoute: false,

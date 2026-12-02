@@ -35,7 +35,7 @@ function defaultDraftLngLat(destId) {
 
 const mapCallbacks = {
   onSelectDest: (destId) => {
-    setState({ selectedDestId: destId, mapSearch: '' });
+    setState({ selectedDestId: destId, mapSearch: '', mapSearchOpen: false });
   },
   onDismissPreview: () => {
     setState({ selectedDestId: null });
@@ -224,7 +224,7 @@ root.addEventListener('click', (e) => {
 
     // --- Bottom Nav Bar ---
     case 'tab-map':
-      navigate('map', { selectedDestId: null, modal: null });
+      navigate('map', { selectedDestId: null, mapSearchOpen: false, modal: null });
       break;
 
     case 'tab-breadcrumbs':
@@ -261,13 +261,22 @@ root.addEventListener('click', (e) => {
       break;
 
     case 'clear-map-search':
-      setState({ mapSearch: '' });
+      if (state.mapSearch.trim()) {
+        setState({ mapSearch: '', mapSearchOpen: true });
+      } else {
+        setState({ mapSearch: '', mapSearchOpen: false });
+      }
+      break;
+
+    case 'close-map-search':
+      setState({ mapSearch: '', mapSearchOpen: false });
       break;
 
     case 'select-pin':
       setState({
         selectedDestId: target.dataset.dest,
         mapSearch: '',
+        mapSearchOpen: false,
       });
       break;
 
@@ -470,6 +479,13 @@ root.addEventListener('click', (e) => {
   }
 });
 
+// Open Search Sheet when focusing the map search bar
+root.addEventListener('focusin', (e) => {
+  if (e.target && e.target.id === 'map-search-input' && !state.mapSearchOpen) {
+    setState({ mapSearchOpen: true, selectedDestId: null });
+  }
+});
+
 // Delegated Input Events
 root.addEventListener('input', (e) => {
   const el = e.target;
@@ -480,7 +496,7 @@ root.addEventListener('input', (e) => {
   } else if (el.id === 'signin-password') {
     state.password = el.value;
   } else if (el.id === 'map-search-input') {
-    setState({ mapSearch: el.value });
+    setState({ mapSearch: el.value, mapSearchOpen: true });
   } else if (el.id === 'admin-dest-search') {
     setState({ adminDestSearch: el.value });
   } else if (el.id === 'review-direction-input') {
@@ -492,8 +508,12 @@ root.addEventListener('input', (e) => {
   }
 });
 
-// Keyboard Enter support for Splash & Sign In
+// Keyboard Enter & Escape support
 root.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && state.mapSearchOpen) {
+    setState({ mapSearch: '', mapSearchOpen: false });
+    return;
+  }
   if (e.key === 'Enter') {
     if (state.screen === 'splash') {
       navigate('language');
