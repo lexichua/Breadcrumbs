@@ -25,6 +25,46 @@ import { renderAccountScreen } from './screens/account.js';
 const root = document.getElementById('app-root');
 const fileInput = document.getElementById('camera-file-input');
 
+let splashFadeTimer = null;
+let splashDoneTimer = null;
+let splashScheduled = false;
+
+function clearSplashTimers() {
+  if (splashFadeTimer) {
+    clearTimeout(splashFadeTimer);
+    splashFadeTimer = null;
+  }
+  if (splashDoneTimer) {
+    clearTimeout(splashDoneTimer);
+    splashDoneTimer = null;
+  }
+  splashScheduled = false;
+}
+
+function scheduleSplashAutoFade() {
+  if (state.screen !== 'splash') {
+    clearSplashTimers();
+    return;
+  }
+  if (splashScheduled) return;
+  splashScheduled = true;
+
+  // Hold Splash for ~4.4s, then cross-fade for 0.65s into Language onboarding (~5s total)
+  splashFadeTimer = setTimeout(() => {
+    const overlay = document.getElementById('splash-overlay');
+    if (overlay && state.screen === 'splash') {
+      overlay.classList.add('fading-out');
+    }
+  }, 4400);
+
+  splashDoneTimer = setTimeout(() => {
+    clearSplashTimers();
+    if (state.screen === 'splash') {
+      navigate('language', { languageReturnTo: null });
+    }
+  }, 5050);
+}
+
 function defaultDraftLngLat(destId) {
   const dest = getDestination(destId);
   return [
@@ -107,6 +147,7 @@ function render() {
 
   syncMapbox(state, mapCallbacks);
   syncPrototypeRail();
+  scheduleSplashAutoFade();
 }
 
 function syncPrototypeRail() {
@@ -515,9 +556,7 @@ root.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Enter') {
-    if (state.screen === 'splash') {
-      navigate('language');
-    } else if (state.screen === 'signin') {
+    if (state.screen === 'signin') {
       const submitBtn = root.querySelector('[data-action="signin-submit"]');
       submitBtn?.click();
     }
@@ -556,6 +595,7 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
 
   switch (dest) {
     case 'splash':
+      clearSplashTimers();
       navigate('splash');
       break;
     case 'language':

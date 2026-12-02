@@ -368,7 +368,8 @@ button {
 }
 
 .mb-pin-marker.dimmed {
-  opacity: 0.42;
+  opacity: 0.45;
+  filter: brightness(0.75);
 }
 
 .mb-pin-marker.selected-teardrop {
@@ -715,9 +716,30 @@ button {
 /* ===========================
    1. ONBOARDING: Splash Screen
    =========================== */
+.splash-crossfade-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.splash-crossfade-wrap > .screen-language {
+  animation: none;
+}
+
 .screen-splash {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
   background: var(--bg-splash);
-  cursor: pointer;
+  animation: none;
+  opacity: 1;
+  transition: opacity 0.65s ease-in-out;
+}
+
+.screen-splash.fading-out {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .splash-emblem {

@@ -5,11 +5,13 @@ import { renderStatusBar, renderSearchGlyph } from '../components.js';
 
 export function renderSplashScreen() {
   return `
-    <div class="screen screen-splash" data-action="splash-continue" role="button" tabindex="0" aria-label="Enter Breadcrumbs LA28 Village Map">
-      <img class="splash-emblem" src="${ASSETS.la28SplashLogo}" alt="LA28 Olympic Emblem" />
-      <img class="splash-wordmark" src="${ASSETS.breadcrumbsWordmark}" alt="Breadcrumbs" />
-      <div class="splash-tap-hint">Tap anywhere to begin</div>
-      <p class="splash-footer">Official LA28 Village Map</p>
+    <div class="splash-crossfade-wrap">
+      ${renderLanguageScreen()}
+      <div class="screen screen-splash" id="splash-overlay" aria-label="Breadcrumbs Official LA28 Village Map">
+        <img class="splash-emblem" src="${ASSETS.la28SplashLogo}" alt="LA28 Olympic Emblem" />
+        <img class="splash-wordmark" src="${ASSETS.breadcrumbsWordmark}" alt="Breadcrumbs" />
+        <p class="splash-footer">Official LA28 Village Map</p>
+      </div>
     </div>
   `;
 }

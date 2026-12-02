@@ -182,6 +182,29 @@ function ensureMapInitialized() {
       },
     });
 
+    // Full-map dark filter when previewing a selected destination (Figma 180:5533)
+    mapInstance.addSource('preview-dim-source', {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [outerWorldRing],
+        },
+      },
+    });
+
+    mapInstance.addLayer({
+      id: 'preview-dim-overlay',
+      type: 'fill',
+      source: 'preview-dim-source',
+      paint: {
+        'fill-color': '#3a3d42',
+        'fill-opacity': 0,
+        'fill-opacity-transition': { duration: 240 },
+      },
+    });
+
     // Empty GeoJSON route source for Active Navigation walking path
     mapInstance.addSource('nav-route', {
       type: 'geojson',
@@ -267,6 +290,12 @@ function updateRouteLine(coords) {
       coordinates: coords,
     },
   });
+}
+
+function setPreviewDim(enabled) {
+  if (!mapInstance || !mapLoaded) return;
+  if (!mapInstance.getLayer('preview-dim-overlay')) return;
+  mapInstance.setPaintProperty('preview-dim-overlay', 'fill-opacity', enabled ? 0.28 : 0);
 }
 
 function addUserMarker(lngLat, rotationDeg = 0) {
@@ -376,6 +405,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
   // 1. EXPLORE VILLAGE MAP
   if (state.screen === 'map') {
     updateRouteLine(null);
+    setPreviewDim(Boolean(state.selectedDestId));
 
     const visiblePins = state.destinations.filter((d) => {
       if (state.activeFilter === 'all') return true;
@@ -431,6 +461,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
 
   // 2. ACTIVE NAVIGATION
   if (state.screen === 'nav-active') {
+    setPreviewDim(false);
     const dest = getDestination(state.navDestId);
     const crumbs = dest.breadcrumbs || [];
     const safeIdx = Math.max(0, Math.min(state.activeCrumbIndex, Math.max(0, crumbs.length - 1)));
@@ -487,6 +518,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
   // 3 & 4. CREATE BREADCRUMB PLACEMENT / CONFIRM / SAVED
   if (state.screen === 'create-map' || state.screen === 'create-confirm' || state.screen === 'create-saved') {
     updateRouteLine(null);
+    setPreviewDim(false);
     const dest = getDestination(state.adminSelectedDestId);
     const draftLngLat = state.draftBreadcrumb.lngLat || [
       dest.lngLat[0] - 0.00015,
