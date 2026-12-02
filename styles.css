@@ -1,4 +1,5 @@
 :root {
+  --phone-scale: 1;
   --bg-canvas: #edf0f2;
   --bg-splash: #242424;
   --bg-white: #ffffff;
@@ -72,7 +73,7 @@ button {
 
 .prototype-rail {
   width: 248px;
-  max-height: 874px;
+  max-height: calc(100vh - 32px);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 22px;
@@ -209,19 +210,18 @@ button {
 }
 
 /* ===========================
-   Phone Device Frame (402x874)
+   Phone Device Frame (402x874 exact aspect ratio)
    =========================== */
 .phone-shell {
   position: relative;
-  width: 402px;
-  height: 874px;
-  max-height: calc(100vh - 32px);
-  border-radius: 46px;
+  width: calc(402px * var(--phone-scale));
+  height: calc(874px * var(--phone-scale));
+  border-radius: calc(46px * var(--phone-scale));
   padding: 0;
   background: #000000;
   box-shadow:
-    0 0 0 10px #1f2228,
-    0 0 0 12px #363a44,
+    0 0 0 calc(9px * var(--phone-scale)) #1f2228,
+    0 0 0 calc(11px * var(--phone-scale)) #363a44,
     0 32px 80px rgba(0, 0, 0, 0.65);
   overflow: hidden;
   flex-shrink: 0;
@@ -233,13 +233,6 @@ button {
   height: 100%;
   overflow: hidden;
   background: var(--bg-canvas);
-}
-
-@media (max-height: 920px) and (min-width: 521px) {
-  .phone-shell {
-    height: min(874px, calc(100vh - 28px));
-    width: 402px;
-  }
 }
 
 @media (max-width: 820px) {
@@ -255,15 +248,13 @@ button {
 @media (max-width: 480px) {
   .phone-shell {
     width: 100vw;
-    height: 100vh;
-    max-height: 100vh;
+    height: 100dvh;
     border-radius: 0;
     box-shadow: none;
   }
   .phone-viewport {
     width: 100%;
     height: 100%;
-    transform: none !important;
   }
 }
 
@@ -286,16 +277,16 @@ button {
 
 .mapbox-layer .mapboxgl-ctrl-bottom-left,
 .mapbox-layer .mapboxgl-ctrl-bottom-right {
-  bottom: 98px;
-  opacity: 0.72;
-  transform: scale(0.85);
+  bottom: calc(96px * var(--phone-scale));
+  opacity: 0.7;
+  transform: scale(calc(0.82 * var(--phone-scale)));
   transform-origin: bottom left;
   transition: bottom 0.25s ease;
 }
 
 .mapbox-layer.no-nav-bar .mapboxgl-ctrl-bottom-left,
 .mapbox-layer.no-nav-bar .mapboxgl-ctrl-bottom-right {
-  bottom: 12px;
+  bottom: calc(10px * var(--phone-scale));
 }
 
 .mapbox-layer .mapboxgl-ctrl-bottom-right {
@@ -304,11 +295,22 @@ button {
 
 .ui-overlay-root {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 0;
+  left: 0;
+  width: 402px;
+  height: 874px;
+  transform: scale(var(--phone-scale));
+  transform-origin: top left;
   z-index: 10;
   pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  .ui-overlay-root {
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
 }
 
 .ui-overlay-root > .screen {
@@ -341,10 +343,10 @@ button {
   pointer-events: auto;
 }
 
-/* Live Mapbox Custom Markers */
+/* Live Mapbox Custom Markers (scale proportionally with phone frame) */
 .mb-pin-marker {
-  width: 42px;
-  height: 42px;
+  width: calc(42px * var(--phone-scale));
+  height: calc(42px * var(--phone-scale));
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -369,8 +371,8 @@ button {
 }
 
 .mb-pin-marker.selected-teardrop {
-  width: 60px;
-  height: 70px;
+  width: calc(60px * var(--phone-scale));
+  height: calc(70px * var(--phone-scale));
   z-index: 20;
 }
 
@@ -379,8 +381,8 @@ button {
 }
 
 .mb-user-marker {
-  width: 92px;
-  height: 92px;
+  width: calc(92px * var(--phone-scale));
+  height: calc(92px * var(--phone-scale));
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -394,10 +396,10 @@ button {
 }
 
 .mb-crumb-marker {
-  width: 24px;
-  height: 24px;
+  width: calc(24px * var(--phone-scale));
+  height: calc(24px * var(--phone-scale));
   background: var(--accent-gold);
-  border: 3px solid #ffffff;
+  border: calc(3px * var(--phone-scale)) solid #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease;
@@ -413,9 +415,9 @@ button {
 }
 
 .mb-crumb-marker.draft {
-  width: 32px;
-  height: 32px;
-  border: 4px solid #000000;
+  width: calc(32px * var(--phone-scale));
+  height: calc(32px * var(--phone-scale));
+  border: calc(4px * var(--phone-scale)) solid #000000;
   cursor: grab;
   animation: draftPulse 1.8s infinite ease-in-out;
 }
@@ -425,9 +427,9 @@ button {
 }
 
 .mb-crumb-marker.saved-small {
-  width: 21px;
-  height: 21px;
-  border: 2.6px solid #ffffff;
+  width: calc(21px * var(--phone-scale));
+  height: calc(21px * var(--phone-scale));
+  border: calc(2.6px * var(--phone-scale)) solid #ffffff;
 }
 
 @keyframes draftPulse {

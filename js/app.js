@@ -1,6 +1,6 @@
 import { ASSETS } from './assets.js';
 import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js';
-import { syncMapbox, recenterMap } from './mapbox.js';
+import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js';
 import { renderModal, renderToast } from './components.js';
 import {
   renderSplashScreen,
@@ -643,6 +643,21 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
       break;
   }
 });
+
+function updatePhoneScale() {
+  if (window.innerWidth <= 480) {
+    document.documentElement.style.setProperty('--phone-scale', '1');
+  } else {
+    const availH = Math.max(460, window.innerHeight - 36);
+    const availW = window.innerWidth > 820 ? window.innerWidth - 320 : window.innerWidth - 36;
+    const scale = Math.min(1, availH / 874, availW / 402);
+    document.documentElement.style.setProperty('--phone-scale', scale.toFixed(4));
+  }
+  resizeMapbox();
+}
+
+window.addEventListener('resize', updatePhoneScale);
+updatePhoneScale();
 
 subscribe(render);
 render();

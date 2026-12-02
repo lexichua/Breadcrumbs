@@ -44,6 +44,29 @@ let lastCameraKey = '';
 let currentCallbacks = {};
 let currentStateRef = null;
 
+function getScale() {
+  const val = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue('--phone-scale')
+  );
+  return Number.isFinite(val) && val > 0 ? val : 1;
+}
+
+function scaledPadding(top, bottom, left = 0, right = 0) {
+  const s = getScale();
+  return {
+    top: Math.round(top * s),
+    bottom: Math.round(bottom * s),
+    left: Math.round(left * s),
+    right: Math.round(right * s),
+  };
+}
+
+export function resizeMapbox() {
+  if (mapInstance) {
+    requestAnimationFrame(() => mapInstance.resize());
+  }
+}
+
 export function isMapScreen(screen) {
   return MAP_SCREENS.has(screen);
 }
@@ -389,7 +412,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
           zoom: 17.2,
           bearing: 0,
           pitch: 0,
-          padding: { top: 150, bottom: 260, left: 20, right: 20 },
+          padding: scaledPadding(150, 260, 20, 20),
           duration: 650,
         });
       } else {
@@ -398,7 +421,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
           zoom: 15.5,
           bearing: 0,
           pitch: 0,
-          padding: { top: 140, bottom: 96, left: 0, right: 0 },
+          padding: scaledPadding(140, 96, 0, 0),
           duration: 650,
         });
       }
@@ -439,10 +462,10 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
       if (state.drawerExpanded && crumbs[safeIdx]) {
         map.flyTo({
           center: crumbs[safeIdx].lngLat,
-          zoom: 17.7,
+          zoom: 17.8,
           bearing: -25,
-          pitch: 18,
-          padding: { top: 185, bottom: 430, left: 24, right: 24 },
+          pitch: 15,
+          padding: scaledPadding(195, 425, 24, 24),
           duration: 550,
         });
       } else {
@@ -450,10 +473,10 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
         const midLat = (USER_LOCATION[1] + dest.lngLat[1]) / 2;
         map.flyTo({
           center: [midLng, midLat],
-          zoom: 17.1,
+          zoom: 17.3,
           bearing: -25,
-          pitch: 15,
-          padding: { top: 185, bottom: 110, left: 24, right: 24 },
+          pitch: 12,
+          padding: scaledPadding(195, 110, 24, 24),
           duration: 650,
         });
       }
@@ -492,7 +515,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
         zoom: targetZoom,
         bearing: state.screen === 'create-confirm' ? -20 : 0,
         pitch: 0,
-        padding: { top: 110, bottom: 110, left: 20, right: 20 },
+        padding: scaledPadding(110, 110, 20, 20),
         duration: 600,
       });
     }
