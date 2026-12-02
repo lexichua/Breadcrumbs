@@ -679,5 +679,55 @@ function updatePhoneScale() {
 window.addEventListener('resize', updatePhoneScale);
 updatePhoneScale();
 
+// Figma-style prototype touch cursor inside the phone frame
+(function initFigmaCursor() {
+  const cursorEl = document.getElementById('figma-cursor');
+  const phoneShell = document.querySelector('.phone-shell');
+  if (!cursorEl || !phoneShell) return;
+
+  let insidePhone = false;
+
+  function moveCursor(e) {
+    cursorEl.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+  }
+
+  phoneShell.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'touch') return;
+    insidePhone = true;
+    moveCursor(e);
+    cursorEl.classList.add('visible');
+  });
+
+  phoneShell.addEventListener('pointerleave', () => {
+    insidePhone = false;
+    cursorEl.classList.remove('visible', 'pressed');
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    if (insidePhone || cursorEl.classList.contains('pressed')) {
+      moveCursor(e);
+    }
+  });
+
+  phoneShell.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
+    moveCursor(e);
+    cursorEl.classList.add('visible', 'pressed');
+  });
+
+  window.addEventListener('pointerup', () => {
+    cursorEl.classList.remove('pressed');
+    if (!insidePhone) {
+      cursorEl.classList.remove('visible');
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    insidePhone = false;
+    cursorEl.classList.remove('visible', 'pressed');
+  });
+})();
+
 subscribe(render);
 render();

@@ -2521,3 +2521,53 @@ button {
   from { opacity: 0; transform: translate(-50%, -8px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* ===========================
+   Figma Prototype Touch Cursor
+   =========================== */
+.figma-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+  margin-top: -16px;
+  border-radius: 50%;
+  background: rgba(96, 96, 96, 0.56);
+  border: 2px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.12s ease, background 0.1s ease, width 0.1s ease, height 0.1s ease, margin 0.1s ease;
+}
+
+.figma-cursor.visible {
+  opacity: 1;
+}
+
+.figma-cursor.pressed {
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  margin-top: -13px;
+  background: rgba(72, 72, 72, 0.72);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.34);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .phone-shell,
+  .phone-shell *,
+  .phone-shell .mapboxgl-canvas,
+  .phone-shell .mapboxgl-canvas-container {
+    cursor: none !important;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .figma-cursor {
+    display: none !important;
+  }
+}
