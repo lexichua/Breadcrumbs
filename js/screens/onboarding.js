@@ -6,7 +6,7 @@ import { renderStatusBar, renderSearchGlyph } from '../components.js';
 export function renderSplashScreen() {
   return `
     <div class="splash-crossfade-wrap">
-      ${renderLanguageScreen()}
+      ${renderLanguageScreen({ hideGreeting: true })}
       <div class="screen screen-splash" id="splash-overlay" aria-label="Breadcrumbs Official LA28 Village Map">
         <img class="splash-emblem" src="${ASSETS.la28SplashLogo}" alt="LA28 Olympic Emblem" />
         <img class="splash-wordmark" src="${ASSETS.breadcrumbsWordmark}" alt="Breadcrumbs" />
@@ -16,7 +16,7 @@ export function renderSplashScreen() {
   `;
 }
 
-export function renderLanguageScreen() {
+export function renderLanguageScreen({ hideGreeting = false } = {}) {
   const t = getLang(state.language);
   const query = state.languageSearch.trim().toLowerCase();
   const filtered = LANGUAGES.filter((lang) => {
@@ -29,6 +29,17 @@ export function renderLanguageScreen() {
   });
 
   const isLongGreeting = t.greeting.length > 7;
+  const chars = Array.from(t.greeting);
+  const greetingMarkup = hideGreeting
+    ? ''
+    : state.animateGreeting
+      ? chars
+          .map(
+            (ch, idx) =>
+              `<span class="greeting-char" style="--char-i:${idx};">${ch === ' ' ? '&nbsp;' : ch}</span>`
+          )
+          .join('')
+      : t.greeting;
 
   return `
     <div class="screen screen-language">
@@ -45,7 +56,7 @@ export function renderLanguageScreen() {
         <h1 class="page-title-archivo">${t.header}</h1>
       </div>
 
-      <p class="lang-greeting ${isLongGreeting ? 'long' : ''}">${t.greeting}</p>
+      <p class="lang-greeting ${isLongGreeting ? 'long' : ''}" aria-label="${t.greeting}">${greetingMarkup}</p>
 
       <div class="lang-card">
         <div class="card-search-wrap">

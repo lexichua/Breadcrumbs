@@ -11,6 +11,7 @@ export const state = {
   language: 'en-US',
   languageSearch: '',
   languageReturnTo: null, // 'account' when changing language from Account screen
+  animateGreeting: true,
 
   // Sign-In Form
   olympicId: '',

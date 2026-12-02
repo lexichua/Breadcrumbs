@@ -1,4 +1,5 @@
 import { ASSETS } from './assets.js';
+import { getLang } from './i18n.js';
 import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js';
 import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js';
 import { renderModal, renderToast } from './components.js';
@@ -28,6 +29,7 @@ const fileInput = document.getElementById('camera-file-input');
 let splashFadeTimer = null;
 let splashDoneTimer = null;
 let splashScheduled = false;
+let lastRenderedScreen = null;
 
 function clearSplashTimers() {
   if (splashFadeTimer) {
@@ -60,7 +62,7 @@ function scheduleSplashAutoFade() {
   splashDoneTimer = setTimeout(() => {
     clearSplashTimers();
     if (state.screen === 'splash') {
-      navigate('language', { languageReturnTo: null });
+      navigate('language', { languageReturnTo: null, animateGreeting: true });
     }
   }, 5050);
 }
@@ -127,13 +129,44 @@ function renderCurrentScreen() {
 }
 
 function render() {
-  // Preserve focused text input & caret position across re-renders
+  // Preserve focused text input, caret position, and list scroll position across same-screen re-renders
   const activeEl = document.activeElement;
   const activeId = activeEl && root.contains(activeEl) ? activeEl.id : null;
   const selStart = activeEl && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
   const selEnd = activeEl && typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null;
 
+  const isSameScreen = lastRenderedScreen === state.screen;
+  const prevLangScroll = isSameScreen ? root.querySelector('.lang-list')?.scrollTop || 0 : 0;
+  const prevDestScroll = isSameScreen ? root.querySelector('.choose-dest-list')?.scrollTop || 0 : 0;
+  const prevSearchScroll = isSameScreen ? root.querySelector('.map-search-results')?.scrollTop || 0 : 0;
+
+  const shouldAnimateEnter =
+    !isSameScreen &&
+    !(lastRenderedScreen === 'splash' && state.screen === 'language');
+
   root.innerHTML = renderCurrentScreen() + renderModal() + renderToast();
+
+  if (shouldAnimateEnter) {
+    const screenEl = root.querySelector(':scope > .screen');
+    if (screenEl && !screenEl.classList.contains('screen-map-overlay')) {
+      screenEl.classList.add('screen-enter');
+    }
+  }
+
+  lastRenderedScreen = state.screen;
+
+  if (prevLangScroll) {
+    const list = root.querySelector('.lang-list');
+    if (list) list.scrollTop = prevLangScroll;
+  }
+  if (prevDestScroll) {
+    const list = root.querySelector('.choose-dest-list');
+    if (list) list.scrollTop = prevDestScroll;
+  }
+  if (prevSearchScroll) {
+    const list = root.querySelector('.map-search-results');
+    if (list) list.scrollTop = prevSearchScroll;
+  }
 
   if (activeId) {
     const restored = document.getElementById(activeId);
@@ -223,9 +256,47 @@ root.addEventListener('click', (e) => {
       navigate('language', { languageReturnTo: null });
       break;
 
-    case 'select-language':
-      setState({ language: target.dataset.lang });
+    case 'select-language': {
+      const nextCode = target.dataset.lang;
+      if (state.language === nextCode) break;
+      state.language = nextCode;
+      state.animateGreeting = true;
+
+      // Update Language screen in-place so flags & card never flash or repaint
+      const langScreen = root.querySelector('.screen-language');
+      if (state.screen === 'language' && langScreen) {
+        const t = getLang(nextCode);
+        const titleEl = langScreen.querySelector('.page-title-archivo');
+        if (titleEl) titleEl.textContent = t.header;
+
+        const searchEl = langScreen.querySelector('#lang-search-input');
+        if (searchEl) searchEl.placeholder = t.searchPlaceholder;
+
+        const continueEl = langScreen.querySelector('.lang-continue-btn');
+        if (continueEl) continueEl.textContent = t.continueBtn;
+
+        langScreen.querySelectorAll('.lang-row').forEach((row) => {
+          const isSel = row.dataset.lang === nextCode;
+          row.classList.toggle('selected', isSel);
+          row.setAttribute('aria-selected', isSel ? 'true' : 'false');
+        });
+
+        const greetingEl = langScreen.querySelector('.lang-greeting');
+        if (greetingEl) {
+          greetingEl.classList.toggle('long', t.greeting.length > 7);
+          greetingEl.setAttribute('aria-label', t.greeting);
+          greetingEl.innerHTML = Array.from(t.greeting)
+            .map(
+              (ch, idx) =>
+                `<span class="greeting-char" style="--char-i:${idx};">${ch === ' ' ? '&nbsp;' : ch}</span>`
+            )
+            .join('');
+        }
+      } else {
+        setState({ language: nextCode, animateGreeting: true });
+      }
       break;
+    }
 
     case 'lang-back':
       navigate('account', { languageReturnTo: null, languageSearch: '' });
@@ -494,7 +565,7 @@ root.addEventListener('click', (e) => {
 
     // --- Account ---
     case 'account-open-language':
-      navigate('language', { languageReturnTo: 'account', languageSearch: '' });
+      navigate('language', { languageReturnTo: 'account', languageSearch: '', animateGreeting: true });
       break;
 
     case 'account-privacy':
@@ -531,7 +602,7 @@ root.addEventListener('focusin', (e) => {
 root.addEventListener('input', (e) => {
   const el = e.target;
   if (el.id === 'lang-search-input') {
-    setState({ languageSearch: el.value });
+    setState({ languageSearch: el.value, animateGreeting: false });
   } else if (el.id === 'signin-olympic-id') {
     state.olympicId = el.value;
   } else if (el.id === 'signin-password') {
@@ -599,7 +670,7 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
       navigate('splash');
       break;
     case 'language':
-      navigate('language', { languageReturnTo: null });
+      navigate('language', { languageReturnTo: null, animateGreeting: true });
       break;
     case 'signin':
       navigate('signin');
