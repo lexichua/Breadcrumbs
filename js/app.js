@@ -43,6 +43,9 @@ const mapCallbacks = {
   onSelectCrumb: (idx) => {
     setState({ activeCrumbIndex: idx, drawerExpanded: true });
   },
+  onCollapseDrawer: () => {
+    setState({ drawerExpanded: false });
+  },
   onMoveDraft: (lngLat) => {
     state.draftBreadcrumb.lngLat = lngLat;
     syncMapbox(state, mapCallbacks, { forceCamera: false });
@@ -141,7 +144,13 @@ function syncPrototypeRail() {
     if (key === 'nav-active' && state.screen === 'nav-active' && !state.drawerExpanded) {
       isActive = true;
     }
-    if (key === 'nav-crumb-0' && state.screen === 'nav-active' && state.drawerExpanded) {
+    if (key === 'nav-crumb-0' && state.screen === 'nav-active' && state.drawerExpanded && state.activeCrumbIndex === 0) {
+      isActive = true;
+    }
+    if (key === 'nav-crumb-1' && state.screen === 'nav-active' && state.drawerExpanded && state.activeCrumbIndex === 1) {
+      isActive = true;
+    }
+    if (key === 'nav-crumb-2' && state.screen === 'nav-active' && state.drawerExpanded && state.activeCrumbIndex === 2) {
       isActive = true;
     }
     if (key === 'create-map-admin' && state.screen === 'create-map' && state.createFlowMode === 'admin') {
@@ -314,6 +323,9 @@ root.addEventListener('click', (e) => {
       const maxIdx = Math.max(0, dest.breadcrumbs.length - 1);
       if (state.activeCrumbIndex < maxIdx) {
         setState({ activeCrumbIndex: state.activeCrumbIndex + 1 });
+      } else {
+        navigate('map', { drawerExpanded: false, selectedDestId: null });
+        showToast(`Arrived at ${dest.name}!`);
       }
       break;
     }
@@ -553,6 +565,20 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
         navDestId: 'nike-lounge',
         drawerExpanded: true,
         activeCrumbIndex: 0,
+      });
+      break;
+    case 'nav-crumb-1':
+      navigate('nav-active', {
+        navDestId: 'nike-lounge',
+        drawerExpanded: true,
+        activeCrumbIndex: 1,
+      });
+      break;
+    case 'nav-crumb-2':
+      navigate('nav-active', {
+        navDestId: 'nike-lounge',
+        drawerExpanded: true,
+        activeCrumbIndex: 2,
       });
       break;
     case 'admin-config':

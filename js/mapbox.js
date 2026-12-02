@@ -200,13 +200,15 @@ function ensureMapInitialized() {
     }
   });
 
-  // Tap map to dismiss preview or reposition draft breadcrumb
+  // Tap map to dismiss preview, collapse nav drawer, or reposition draft breadcrumb
   mapInstance.on('click', (e) => {
     if (!currentStateRef) return;
     const screen = currentStateRef.screen;
 
     if (screen === 'map' && currentStateRef.selectedDestId) {
       currentCallbacks.onDismissPreview?.();
+    } else if (screen === 'nav-active' && currentStateRef.drawerExpanded) {
+      currentCallbacks.onCollapseDrawer?.();
     } else if (screen === 'create-map' || screen === 'create-confirm') {
       const lngLat = [Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))];
       currentCallbacks.onMoveDraft?.(lngLat);
@@ -261,10 +263,10 @@ function addUserMarker(lngLat, rotationDeg = 0) {
   activeMarkers.push(marker);
 }
 
-function addDestinationMarker(dest, { selected = false, clickable = true } = {}) {
+function addDestinationMarker(dest, { selected = false, dimmed = false, clickable = true } = {}) {
   const meta = CATEGORY_META[dest.category] || CATEGORY_META.services;
   const el = document.createElement('div');
-  el.className = `mb-pin-marker ${selected ? 'selected-teardrop' : ''}`;
+  el.className = `mb-pin-marker ${selected ? 'selected-teardrop' : ''} ${dimmed ? 'dimmed' : ''}`;
   el.title = dest.name;
   el.setAttribute('role', 'button');
   el.setAttribute('aria-label', dest.name);
@@ -359,7 +361,8 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
 
     visiblePins.forEach((d) => {
       const isSelected = state.selectedDestId === d.id;
-      addDestinationMarker(d, { selected: isSelected, clickable: true });
+      const isDimmed = Boolean(state.selectedDestId) && !isSelected;
+      addDestinationMarker(d, { selected: isSelected, dimmed: isDimmed, clickable: true });
     });
 
     // Show newly saved breadcrumbs on the overview map

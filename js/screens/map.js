@@ -214,7 +214,7 @@ export function renderActiveNavigationScreen() {
 
       ${!state.drawerExpanded ? renderRecenterButton('bottom: 102px;') : ''}
 
-      <!-- Breadcrumb Photo Drawer (Collapsed peeking or Expanded) -->
+      <!-- Breadcrumb Photo Drawer (Redesigned Dark Sheet: Figma 180:6187 / 5944 / 6257 / 6341) -->
       ${
         activeCrumb
           ? `
@@ -233,37 +233,63 @@ export function renderActiveNavigationScreen() {
 
             <div class="crumb-photo-frame" data-action="expand-drawer-if-collapsed">
               <img src="${activeCrumb.photo}" alt="Landmark photo for step ${safeIndex + 1}" />
-              <div class="crumb-photo-scrim"></div>
-              <span class="crumb-step-pill">${safeIndex + 1} / ${crumbs.length}</span>
               ${
                 state.accessibleRoute && activeCrumb.accessibleNote
                   ? `<span class="crumb-accessible-badge">Step-Free Cue</span>`
                   : ''
               }
-              <p class="crumb-instruction">
-                ${
-                  state.accessibleRoute && activeCrumb.accessibleNote
-                    ? activeCrumb.accessibleNote
-                    : activeCrumb.instruction
-                }
-              </p>
             </div>
+
+            <div class="crumb-dots" role="tablist" aria-label="Breadcrumb steps">
+              ${crumbs
+                .map(
+                  (_, idx) => `
+                  <button
+                    type="button"
+                    class="crumb-dot ${idx === safeIndex ? 'active' : ''}"
+                    data-action="open-crumb"
+                    data-index="${idx}"
+                    aria-label="Go to step ${idx + 1}"
+                    aria-selected="${idx === safeIndex ? 'true' : 'false'}"
+                  ></button>
+                `
+                )
+                .join('')}
+            </div>
+
+            <p class="crumb-instruction">
+              ${
+                state.accessibleRoute && activeCrumb.accessibleNote
+                  ? activeCrumb.accessibleNote
+                  : activeCrumb.instruction
+              }
+            </p>
 
             <div class="crumb-actions">
               <button
                 type="button"
-                class="crumb-nav-btn"
+                class="crumb-nav-btn prev ${safeIndex === 0 ? 'muted' : ''}"
                 data-action="crumb-prev"
               >
-                ${t.prevBtn}
+                <svg class="crumb-chevron" viewBox="0 0 7 12" fill="none" aria-hidden="true">
+                  <path d="M6 1L1 6L6 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>${t.prevBtn}</span>
               </button>
 
               <button
                 type="button"
-                class="crumb-nav-btn ${safeIndex >= crumbs.length - 1 ? 'hidden' : ''}"
+                class="crumb-nav-btn next"
                 data-action="crumb-next"
               >
-                ${t.nextBtn}
+                <span>${safeIndex >= crumbs.length - 1 ? 'Done' : t.nextBtn}</span>
+                ${
+                  safeIndex < crumbs.length - 1
+                    ? `<svg class="crumb-chevron" viewBox="0 0 7 12" fill="none" aria-hidden="true">
+                         <path d="M1 1L6 6L1 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                       </svg>`
+                    : ''
+                }
               </button>
             </div>
           </section>
