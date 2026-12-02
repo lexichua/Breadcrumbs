@@ -199,9 +199,9 @@ function ensureMapInitialized() {
       type: 'fill',
       source: 'preview-dim-source',
       paint: {
-        'fill-color': '#3a3d42',
+        'fill-color': '#2b2f36',
         'fill-opacity': 0,
-        'fill-opacity-transition': { duration: 240 },
+        'fill-opacity-transition': { duration: 220 },
       },
     });
 
@@ -295,7 +295,7 @@ function updateRouteLine(coords) {
 function setPreviewDim(enabled) {
   if (!mapInstance || !mapLoaded) return;
   if (!mapInstance.getLayer('preview-dim-overlay')) return;
-  mapInstance.setPaintProperty('preview-dim-overlay', 'fill-opacity', enabled ? 0.28 : 0);
+  mapInstance.setPaintProperty('preview-dim-overlay', 'fill-opacity', enabled ? 0.34 : 0);
 }
 
 function addUserMarker(lngLat, rotationDeg = 0) {
