@@ -53,6 +53,7 @@ export const ASSETS = {
 
   // Breadcrumb Landmark Photos & Camera
   photoWaterFountain: 'assets/af26450913a66ccac663d26dc2dd54077384487f.png',
+  photoTempRamp: 'assets/photo-temp-ramp.jpg',
   photoElevator: 'assets/6ac73983908fdb96e8626489de92a3aee8222d85.png',
   photoBlueLights: 'assets/62ef9312529c5dfe612fb2a8e19036910818b619.png',
   shutterOuterRing: 'assets/005f31e02777e5c73857874f59d5e89f62b8eaab.svg',

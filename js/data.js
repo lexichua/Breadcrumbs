@@ -101,8 +101,8 @@ export const INITIAL_DESTINATIONS = [
       {
         id: 'bc-acc-1',
         lngLat: [-118.45045, 34.07062],
-        photo: ASSETS.photoWaterFountain,
-        instruction: 'Follow the flat De Neve ramp past the lower water fountain alcove.',
+        photo: ASSETS.photoTempRamp,
+        instruction: 'Use this temporary ramp over the stairs to continue along De Neve.',
       },
       {
         id: 'bc-acc-2',
@@ -144,8 +144,8 @@ export const INITIAL_DESTINATIONS = [
       {
         id: 'vc-acc-1',
         lngLat: [-118.45085, 34.07132],
-        photo: ASSETS.photoWaterFountain,
-        instruction: 'Follow the step-free paved ramp east past the water fountain.',
+        photo: ASSETS.photoTempRamp,
+        instruction: 'Take this temporary ramp over the courtyard steps toward Rieber Plaza.',
       },
       {
         id: 'vc-acc-2',
@@ -422,13 +422,14 @@ export function getActiveBreadcrumbs(dest, isAccessible = false) {
   return standard.map((crumb, idx) => ({
     ...crumb,
     id: `${crumb.id}-acc`,
+    photo: idx === 0 ? ASSETS.photoTempRamp : crumb.photo,
     lngLat: [
       Number((crumb.lngLat[0] + perpLng).toFixed(6)),
       Number((crumb.lngLat[1] + perpLat).toFixed(6)),
     ],
     instruction:
       idx === 0
-        ? `Follow the step-free paved ramp detour toward ${dest.name}.`
+        ? `Use this temporary ramp over the steps toward ${dest.name}.`
         : `Continue along the accessible level path to ${dest.name}.`,
   }));
 }
