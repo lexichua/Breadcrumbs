@@ -1,18 +1,18 @@
-import { ASSETS } from './assets.js';
-import { getActiveBreadcrumbs } from './data.js';
-import { getLang } from './i18n.js';
-import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js';
-import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js';
-import { renderModal, renderToast } from './components.js';
+import { ASSETS } from './assets.js?v=6';
+import { getActiveBreadcrumbs } from './data.js?v=6';
+import { getLang } from './i18n.js?v=6';
+import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=6';
+import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=6';
+import { renderModal, renderToast } from './components.js?v=6';
 import {
   renderSplashScreen,
   renderLanguageScreen,
   renderSignInScreen,
-} from './screens/onboarding.js';
+} from './screens/onboarding.js?v=6';
 import {
   renderMapScreen,
   renderActiveNavigationScreen,
-} from './screens/map.js';
+} from './screens/map.js?v=6';
 import {
   renderAdminConfigScreen,
   renderChooseDestinationScreen,
@@ -21,8 +21,8 @@ import {
   renderReviewScreen,
   renderConfirmPlacementScreen,
   renderCreatedSuccessMapScreen,
-} from './screens/create.js';
-import { renderAccountScreen } from './screens/account.js';
+} from './screens/create.js?v=6';
+import { renderAccountScreen } from './screens/account.js?v=6';
 
 const root = document.getElementById('app-root');
 const fileInput = document.getElementById('camera-file-input');

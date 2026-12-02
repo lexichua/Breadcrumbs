@@ -1,4 +1,4 @@
-import { ASSETS } from './assets.js';
+import { ASSETS } from './assets.js?v=6';
 import {
   CATEGORY_META,
   VILLAGE_CENTER,
@@ -6,8 +6,8 @@ import {
   VILLAGE_MAX_BOUNDS,
   UCLA_HILL_BOUNDARY,
   getActiveBreadcrumbs,
-} from './data.js';
-import { getDestination } from './state.js';
+} from './data.js?v=6';
+import { getDestination } from './state.js?v=6';
 
 const STORAGE_KEY = 'breadcrumbs_mapbox_token';
 

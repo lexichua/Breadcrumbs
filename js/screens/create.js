@@ -1,8 +1,8 @@
-import { ASSETS } from '../assets.js';
-import { CATEGORY_META } from '../data.js';
-import { getLang } from '../i18n.js';
-import { state, getDestination } from '../state.js';
-import { renderStatusBar, renderSearchGlyph } from '../components.js';
+import { ASSETS } from '../assets.js?v=6';
+import { CATEGORY_META } from '../data.js?v=6';
+import { getLang } from '../i18n.js?v=6';
+import { state, getDestination } from '../state.js?v=6';
+import { renderStatusBar, renderSearchGlyph } from '../components.js?v=6';
 
 export function renderAdminConfigScreen() {
   const t = getLang(state.language);

@@ -24,7 +24,7 @@ export const ASSETS = {
   badgeServices: 'assets/4e7363cc1146973e27e529e5c8d7868fabaf41a1.svg',
   iconServicesList: 'assets/7e68fd1377a2c53c8eb18784420bec9261c4c9b0.svg',
   pinFood: 'assets/767f4489380473901c4a4cbd57c7eeabf7d61768.svg',
-  pinFoodSelected: 'assets/pin-dining-selected.svg',
+  pinFoodSelected: 'assets/pin-dining-selected.svg?v=2',
   iconFoodList: 'assets/f9c1d1dd783dc2157421ae00e86ff032baaece0d.svg',
   pinSports: 'assets/2cae6079ccada4893446b8375fed17cd8ce00dfd.svg',
   pinSportsSelected: 'assets/pin-sports-selected.svg',
@@ -53,7 +53,7 @@ export const ASSETS = {
 
   // Breadcrumb Landmark Photos & Camera
   photoWaterFountain: 'assets/af26450913a66ccac663d26dc2dd54077384487f.png',
-  photoTempRamp: 'assets/photo-temp-ramp.jpg',
+  photoTempRamp: 'assets/photo-temp-ramp.jpg?v=2',
   photoElevator: 'assets/6ac73983908fdb96e8626489de92a3aee8222d85.png',
   photoBlueLights: 'assets/62ef9312529c5dfe612fb2a8e19036910818b619.png',
   shutterOuterRing: 'assets/005f31e02777e5c73857874f59d5e89f62b8eaab.svg',
