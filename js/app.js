@@ -403,7 +403,6 @@ root.addEventListener('click', (e) => {
         accessibleRoute: nextAccessible,
         activeCrumbIndex: 0,
       });
-      showToast(nextAccessible ? 'Step-free route enabled' : 'Standard walking route');
       break;
     }
 
