@@ -1,7 +1,7 @@
-import { ASSETS } from '../assets.js?v=11';
-import { LANGUAGES, getLang } from '../i18n.js?v=11';
-import { state } from '../state.js?v=11';
-import { renderStatusBar, renderSearchGlyph } from '../components.js?v=11';
+import { ASSETS } from '../assets.js?v=12';
+import { LANGUAGES, getLang } from '../i18n.js?v=12';
+import { state } from '../state.js?v=12';
+import { renderStatusBar, renderSearchGlyph } from '../components.js?v=12';
 
 export function renderSplashScreen() {
   return `

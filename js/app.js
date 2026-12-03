@@ -1,18 +1,18 @@
-import { ASSETS } from './assets.js?v=11';
-import { getActiveBreadcrumbs } from './data.js?v=11';
-import { getLang } from './i18n.js?v=11';
-import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=11';
-import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=11';
-import { renderModal, renderToast } from './components.js?v=11';
+import { ASSETS } from './assets.js?v=12';
+import { getActiveBreadcrumbs } from './data.js?v=12';
+import { getLang } from './i18n.js?v=12';
+import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=12';
+import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=12';
+import { renderModal, renderToast } from './components.js?v=12';
 import {
   renderSplashScreen,
   renderLanguageScreen,
   renderSignInScreen,
-} from './screens/onboarding.js?v=11';
+} from './screens/onboarding.js?v=12';
 import {
   renderMapScreen,
   renderActiveNavigationScreen,
-} from './screens/map.js?v=11';
+} from './screens/map.js?v=12';
 import {
   renderAdminConfigScreen,
   renderAddLocationScreen,
@@ -22,8 +22,12 @@ import {
   renderReviewScreen,
   renderConfirmPlacementScreen,
   renderCreatedSuccessMapScreen,
-} from './screens/create.js?v=11';
-import { renderAccountScreen } from './screens/account.js?v=11';
+} from './screens/create.js?v=12';
+import {
+  renderBreadcrumbsHubScreen,
+  renderCrowdCameraScreen,
+} from './screens/breadcrumbs.js?v=12';
+import { renderAccountScreen } from './screens/account.js?v=12';
 
 const root = document.getElementById('app-root');
 const fileInput = document.getElementById('camera-file-input');
@@ -31,7 +35,32 @@ const fileInput = document.getElementById('camera-file-input');
 let splashFadeTimer = null;
 let splashDoneTimer = null;
 let splashScheduled = false;
+let crowdAnimTimer = null;
 let lastRenderedScreen = null;
+
+function clearCrowdAnimTimer() {
+  if (crowdAnimTimer) {
+    clearTimeout(crowdAnimTimer);
+    crowdAnimTimer = null;
+  }
+}
+
+function setCrowdPhaseInPlace(nextPhase) {
+  state.crowdPhase = nextPhase;
+  const hubEl = root.querySelector('.screen-breadcrumbs-hub');
+  if (hubEl && nextPhase !== 'send' && !hubEl.classList.contains('phase-send')) {
+    hubEl.classList.remove('phase-shrinking', 'phase-hub', 'phase-place', 'phase-send');
+    hubEl.classList.add(`phase-${nextPhase}`);
+    const sidePanel = hubEl.querySelector('.crowd-side-panel');
+    if (sidePanel) sidePanel.setAttribute('aria-hidden', nextPhase !== 'hub' ? 'true' : 'false');
+    const placeOverlay = hubEl.querySelector('.crowd-place-overlay');
+    if (placeOverlay) placeOverlay.setAttribute('aria-hidden', nextPhase !== 'place' ? 'true' : 'false');
+    syncMapbox(state, mapCallbacks, { forceCamera: false });
+    syncPrototypeRail();
+  } else {
+    setState({ crowdPhase: nextPhase });
+  }
+}
 
 function clearSplashTimers() {
   if (splashFadeTimer) {
@@ -110,6 +139,10 @@ const mapCallbacks = {
     state.newLocation.lngLat = lngLat;
     syncMapbox(state, mapCallbacks, { forceCamera: false });
   },
+  onMoveCrowdSpot: (lngLat) => {
+    state.crowdDraft.lngLat = lngLat;
+    syncMapbox(state, mapCallbacks, { forceCamera: false });
+  },
 };
 
 function renderCurrentScreen() {
@@ -124,6 +157,10 @@ function renderCurrentScreen() {
       return renderMapScreen();
     case 'nav-active':
       return renderActiveNavigationScreen();
+    case 'breadcrumbs-hub':
+      return renderBreadcrumbsHubScreen();
+    case 'crowd-camera':
+      return renderCrowdCameraScreen();
     case 'admin-config':
       return renderAdminConfigScreen();
     case 'admin-add-location':
@@ -249,10 +286,10 @@ function syncPrototypeRail() {
     if (key === 'create-map-admin' && state.screen === 'create-map' && state.createFlowMode === 'admin') {
       isActive = true;
     }
-    if (key === 'crowd-map' && state.screen === 'create-map' && state.createFlowMode === 'crowdsource') {
+    if (key === 'crowd-map' && state.screen === 'breadcrumbs-hub') {
       isActive = true;
     }
-    if (key === 'crowd-camera' && state.screen === 'create-camera' && state.createFlowMode === 'crowdsource') {
+    if (key === 'crowd-camera' && state.screen === 'crowd-camera') {
       isActive = true;
     }
     if (key === 'create-camera' && state.screen === 'create-camera' && state.createFlowMode === 'admin') {
@@ -381,33 +418,113 @@ root.addEventListener('click', (e) => {
 
     // --- Bottom Nav Bar ---
     case 'tab-map':
+      clearCrowdAnimTimer();
       navigate('map', { selectedDestId: null, mapSearchOpen: false, modal: null });
       break;
 
     case 'tab-breadcrumbs':
+      clearCrowdAnimTimer();
       if (state.role === 'admin') {
         navigate('admin-config', { createFlowMode: 'admin', modal: null });
       } else {
-        const initDraft = {
-          lngLat: defaultDraftLngLat('nike-lounge'),
-          photo: ASSETS.photoBlueLights,
-          instruction: '',
-          accessible: false,
-        };
-        navigate('create-map', {
+        if (state.screen === 'breadcrumbs-hub') {
+          if (state.crowdPhase !== 'hub') {
+            setCrowdPhaseInPlace('hub');
+          }
+          break;
+        }
+        // Stage 1: Shrink live map into centered rounded card (Figma 297:6311)
+        navigate('breadcrumbs-hub', {
           createFlowMode: 'crowdsource',
-          adminSelectedDestId: 'nike-lounge',
-          draftBreadcrumb: initDraft,
-          draftSteps: [],
-          draftStepIndex: 0,
+          crowdPhase: 'shrinking',
+          selectedDestId: null,
+          mapSearchOpen: false,
           modal: null,
         });
+        // Stage 2: Slide shrunk map card left & slide Received Breadcrumbs + CTA in (Figma 297:6577)
+        crowdAnimTimer = setTimeout(() => {
+          crowdAnimTimer = null;
+          if (state.screen === 'breadcrumbs-hub' && state.crowdPhase === 'shrinking') {
+            setCrowdPhaseInPlace('hub');
+          }
+        }, 420);
       }
       break;
 
     case 'tab-you':
+      clearCrowdAnimTimer();
       navigate('account', { modal: null });
       break;
+
+    // --- Athlete Breadcrumbs Tab & Share Flow (Figma 297:6577 / 6673 / 200:8169 / 297:7060) ---
+    case 'crowd-start-place':
+      clearCrowdAnimTimer();
+      setCrowdPhaseInPlace('place');
+      break;
+
+    case 'crowd-im-there':
+      clearCrowdAnimTimer();
+      navigate('crowd-camera', {
+        createFlowMode: 'crowdsource',
+      });
+      break;
+
+    case 'crowd-camera-back':
+      navigate('breadcrumbs-hub', { crowdPhase: 'place' });
+      break;
+
+    case 'crowd-camera-capture':
+      navigate('breadcrumbs-hub', { crowdPhase: 'send' });
+      break;
+
+    case 'crowd-toggle-accessible':
+      state.crowdDraft.accessible = !Boolean(state.crowdDraft.accessible);
+      setState({});
+      break;
+
+    case 'crowd-send-cancel':
+      setState({ crowdPhase: 'place' });
+      break;
+
+    case 'crowd-send': {
+      const note =
+        (state.crowdDraft.note || '').trim() || 'I FOUND THE CHOCOLATE MUFFINS!';
+      const recipient =
+        (state.crowdDraft.recipient || '').trim() || 'Tasha Danvers';
+      const isAcc = Boolean(state.crowdDraft.accessible);
+      const spot = state.crowdDraft.lngLat || [-118.4512, 34.0708];
+
+      state.savedBreadcrumbsOnMap.push({
+        destId: 'village-cafe',
+        lngLat: [...spot],
+        instruction: note,
+        accessible: isAcc,
+      });
+
+      // Reset draft for next creation and glide back to Hub
+      state.crowdDraft = {
+        lngLat: [...spot],
+        photo: ASSETS.photoMuffins,
+        note: '',
+        recipient: 'Tasha Danvers',
+        accessible: false,
+      };
+      setState({ crowdPhase: 'hub' });
+      showToast(`Breadcrumb sent to ${recipient}!`);
+      break;
+    }
+
+    case 'crowd-open-received': {
+      const destId = target.dataset.dest || 'nike-lounge';
+      clearCrowdAnimTimer();
+      navigate('nav-active', {
+        navDestId: destId,
+        selectedDestId: null,
+        drawerExpanded: false,
+        activeCrumbIndex: 0,
+      });
+      break;
+    }
 
     // --- Map & Navigation ---
     case 'recenter-map':
@@ -877,6 +994,10 @@ root.addEventListener('input', (e) => {
     state.newLocation.name = el.value;
   } else if (el.id === 'add-loc-desc-input') {
     state.newLocation.description = el.value;
+  } else if (el.id === 'crowd-note-input') {
+    state.crowdDraft.note = el.value;
+  } else if (el.id === 'crowd-recipient-input') {
+    state.crowdDraft.recipient = el.value;
   } else if (el.id === 'review-direction-input') {
     state.draftBreadcrumb.instruction = el.value;
     if (state.draftSteps[state.draftStepIndex]) {
@@ -905,7 +1026,11 @@ fileInput?.addEventListener('change', (e) => {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    state.draftBreadcrumb.photo = reader.result;
+    if (state.screen === 'crowd-camera') {
+      state.crowdDraft.photo = reader.result;
+    } else {
+      state.draftBreadcrumb.photo = reader.result;
+    }
     setState({});
     showToast('Custom landmark photo loaded');
   };
@@ -1038,22 +1163,25 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
       });
       break;
     case 'crowd-map':
-      navigate('create-map', {
+      clearCrowdAnimTimer();
+      navigate('breadcrumbs-hub', {
         role: 'athlete',
         createFlowMode: 'crowdsource',
-        adminSelectedDestId: 'nike-lounge',
-        draftBreadcrumb: {
-          lngLat: defaultDraftLngLat('nike-lounge'),
-          photo: ASSETS.photoBlueLights,
-          instruction: '',
-        },
+        crowdPhase: 'shrinking',
+        selectedDestId: null,
       });
+      crowdAnimTimer = setTimeout(() => {
+        crowdAnimTimer = null;
+        if (state.screen === 'breadcrumbs-hub' && state.crowdPhase === 'shrinking') {
+          setCrowdPhaseInPlace('hub');
+        }
+      }, 420);
       break;
     case 'crowd-camera':
-      navigate('create-camera', {
+      clearCrowdAnimTimer();
+      navigate('crowd-camera', {
         role: 'athlete',
         createFlowMode: 'crowdsource',
-        adminSelectedDestId: 'nike-lounge',
       });
       break;
     case 'account':

@@ -1,5 +1,5 @@
-import { INITIAL_DESTINATIONS } from './data.js?v=11';
-import { ASSETS } from './assets.js?v=11';
+import { INITIAL_DESTINATIONS } from './data.js?v=12';
+import { ASSETS } from './assets.js?v=12';
 
 export const state = {
   // Active screen ID
@@ -60,6 +60,21 @@ export const state = {
     name: '',
     description: '',
   },
+
+  // Athlete Breadcrumbs Tab & Share Flow (Figma 297:6311 / 6577 / 6673 / 200:8169 / 297:7060)
+  crowdPhase: 'hub', // 'shrinking' | 'hub' | 'place' | 'send'
+  crowdDraft: {
+    lngLat: [-118.4512, 34.0708],
+    photo: ASSETS.photoMuffins,
+    note: '',
+    recipient: 'Tasha Danvers',
+    accessible: false,
+  },
+  receivedBreadcrumbs: [
+    { id: 'rc-1', title: 'Swimming Pool', destId: 'practice-pool' },
+    { id: 'rc-2', title: 'The best strawberries in the world', destId: 'village-cafe' },
+    { id: 'rc-3', title: 'Team USA house', destId: 'nike-lounge' },
+  ],
 
   // Account & Modal
   modal: null, // null | 'help' | 'privacy' | 'support' | 'accessibility' | 'config-info'

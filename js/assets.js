@@ -48,6 +48,7 @@ export const ASSETS = {
   navMapActive: 'assets/470f4460b893a2e42300a677bf32af16bb89f069.svg',
   navMapOutline: 'assets/9eccf9765b247acb4b64700db6859d6629bb9641.svg',
   navBreadcrumbsOutline: 'assets/276ffdb5a69d447f60f4fb6b869a4c1db53b1035.svg',
+  navBreadcrumbsActive: 'assets/nav-breadcrumbs-active.svg',
   navYouOutline: 'assets/86e9784a119455db0cff1ae10383d72bfc1cb1f1.svg',
   navYouActive: 'assets/2af2af4f92a196f87f55cfbc8bf1d96ba2224d04.svg',
 
@@ -56,6 +57,7 @@ export const ASSETS = {
   photoTempRamp: 'assets/photo-temp-ramp.jpg?v=2',
   photoElevator: 'assets/6ac73983908fdb96e8626489de92a3aee8222d85.png',
   photoBlueLights: 'assets/62ef9312529c5dfe612fb2a8e19036910818b619.png',
+  photoMuffins: 'assets/photo-muffins.png',
   shutterOuterRing: 'assets/005f31e02777e5c73857874f59d5e89f62b8eaab.svg',
   shutterInnerCircle: 'assets/3f6bd6919131de9dee00f726a1a5f9cab4ab41bf.svg',
   viewfinderCornerLeft: 'assets/7fd964a3231292b7c279e368d137c675bb6d2955.svg',

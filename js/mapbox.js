@@ -1,4 +1,4 @@
-import { ASSETS } from './assets.js?v=11';
+import { ASSETS } from './assets.js?v=12';
 import {
   CATEGORY_META,
   VILLAGE_CENTER,
@@ -6,8 +6,8 @@ import {
   VILLAGE_MAX_BOUNDS,
   UCLA_HILL_BOUNDARY,
   getActiveBreadcrumbs,
-} from './data.js?v=11';
-import { getDestination } from './state.js?v=11';
+} from './data.js?v=12';
+import { getDestination } from './state.js?v=12';
 
 const STORAGE_KEY = 'breadcrumbs_mapbox_token';
 
@@ -33,6 +33,7 @@ export function setMapboxToken(token) {
 const MAP_SCREENS = new Set([
   'map',
   'nav-active',
+  'breadcrumbs-hub',
   'admin-add-location',
   'create-map',
   'create-review',
@@ -264,6 +265,9 @@ function ensureMapInitialized() {
     } else if (screen === 'admin-add-location') {
       const lngLat = [Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))];
       currentCallbacks.onPlaceNewLocation?.(lngLat);
+    } else if (screen === 'breadcrumbs-hub' && currentStateRef.crowdPhase === 'place') {
+      const lngLat = [Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))];
+      currentCallbacks.onMoveCrowdSpot?.(lngLat);
     }
   });
 
@@ -437,7 +441,16 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
 
   const visible = isMapScreen(state.screen);
   container.classList.toggle('hidden', !visible);
-  container.classList.toggle('no-nav-bar', state.screen !== 'map');
+  container.classList.toggle(
+    'no-nav-bar',
+    state.screen !== 'map' && state.screen !== 'breadcrumbs-hub'
+  );
+
+  // Shrink & slide live Mapbox canvas for Breadcrumbs Hub choreography (Figma 297:6311 / 6577 / 6673 / 7060)
+  const isCrowdCard = state.screen === 'breadcrumbs-hub';
+  const isCrowdSide = isCrowdCard && state.crowdPhase === 'hub';
+  container.classList.toggle('map-stage-card', isCrowdCard);
+  container.classList.toggle('map-stage-side', isCrowdSide);
 
   if (!visible) return;
 
@@ -505,6 +518,40 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
           duration: 650,
         });
       }
+    }
+    return;
+  }
+
+  // 1.5 ATHLETE BREADCRUMBS TAB (Shrunk Rounded Map Card / Side Peek / Place / Send)
+  if (state.screen === 'breadcrumbs-hub') {
+    updateRouteLine(null);
+    setPreviewDim(false);
+
+    state.destinations.forEach((d) => {
+      addDestinationMarker(d, { selected: false, dimmed: false, clickable: false });
+    });
+
+    state.savedBreadcrumbsOnMap.forEach((bc) => {
+      addBreadcrumbMarker(bc.lngLat, {
+        savedSmall: true,
+        accessible: Boolean(bc.accessible),
+        title: bc.instruction,
+      });
+    });
+
+    addUserMarker(state.crowdDraft.lngLat || USER_LOCATION, 0);
+
+    const camKey = 'breadcrumbs-hub';
+    if (forceCamera || camKey !== lastCameraKey) {
+      lastCameraKey = camKey;
+      map.flyTo({
+        center: VILLAGE_CENTER,
+        zoom: 15.35,
+        bearing: 0,
+        pitch: 0,
+        padding: scaledPadding(165, 130, 32, 32),
+        duration: 500,
+      });
     }
     return;
   }

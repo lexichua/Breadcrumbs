@@ -1,6 +1,6 @@
-import { ASSETS } from './assets.js?v=11';
-import { getLang } from './i18n.js?v=11';
-import { state } from './state.js?v=11';
+import { ASSETS } from './assets.js?v=12';
+import { getLang } from './i18n.js?v=12';
+import { state } from './state.js?v=12';
 
 export function renderStatusBar(theme = 'dark') {
   const isLight = theme === 'light';
@@ -33,6 +33,8 @@ export function renderSearchGlyph() {
 export function renderNavBar(activeTab = 'map') {
   const t = getLang(state.language);
   const mapIcon = activeTab === 'map' ? ASSETS.navMapActive : ASSETS.navMapOutline;
+  const breadcrumbsIcon =
+    activeTab === 'breadcrumbs' ? ASSETS.navBreadcrumbsActive : ASSETS.navBreadcrumbsOutline;
   const youIcon = activeTab === 'you' ? ASSETS.navYouActive : ASSETS.navYouOutline;
   const isAdmin = state.role === 'admin';
 
@@ -42,8 +44,8 @@ export function renderNavBar(activeTab = 'map') {
         <img src="${mapIcon}" alt="" />
         <span>${t.navMap}</span>
       </button>
-      <button class="nav-item ${activeTab === 'breadcrumbs' ? 'active' : ''} ${isAdmin ? 'nav-item-admin-dot' : ''}" data-action="tab-breadcrumbs" title="${isAdmin ? 'Admin Configuration & Creation' : 'Crowdsource a Breadcrumb'}">
-        <img src="${ASSETS.navBreadcrumbsOutline}" alt="" />
+      <button class="nav-item ${activeTab === 'breadcrumbs' ? 'active' : ''} ${isAdmin ? 'nav-item-admin-dot' : ''}" data-action="tab-breadcrumbs" title="${isAdmin ? 'Admin Configuration & Creation' : 'Create & Share Breadcrumbs'}">
+        <img src="${breadcrumbsIcon}" alt="" />
         <span>${t.navBreadcrumbs}</span>
       </button>
       <button class="nav-item ${activeTab === 'you' ? 'active' : ''}" data-action="tab-you">
