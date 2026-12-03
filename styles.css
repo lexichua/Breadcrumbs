@@ -335,7 +335,8 @@ button {
 .screen-map-overlay .create-map-cta,
 .screen-map-overlay .confirm-cta,
 .screen-map-overlay .map-recenter-btn,
-.screen-map-overlay .map-drag-hint {
+.screen-map-overlay .map-drag-hint,
+.screen-map-overlay .ios-location-backdrop {
   pointer-events: auto;
 }
 
@@ -2505,6 +2506,134 @@ button {
 .account-role-sub {
   font-size: 11px;
   color: var(--text-muted);
+}
+
+/* ===========================
+   iOS Location Permission Alert (Figma 92:1781)
+   =========================== */
+.ios-location-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 75;
+  background: rgba(18, 20, 24, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: screenFade 0.2s ease-out;
+}
+
+.ios-location-alert {
+  position: relative;
+  width: 260px;
+  padding: 20px 16px 16px;
+  border-radius: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 248, 250, 0.86) 0%,
+    rgba(235, 236, 240, 0.82) 100%
+  );
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  box-shadow:
+    1.25px 0px 0px -0.75px #dbdbdb,
+    -1.25px 0px 0px -0.75px #dbdbdb,
+    0px 0px 0px 0.5px rgba(255, 255, 255, 0.72),
+    inset 0px 1px 0.5px rgba(255, 255, 255, 0.85),
+    inset 0px -1px 1px rgba(40, 40, 40, 0.14),
+    0px 18px 48px 0px rgba(0, 0, 0, 0.28);
+  animation: iosAlertPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes iosAlertPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ios-location-copy {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 2px;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.ios-location-title {
+  width: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.ios-location-desc {
+  width: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-body);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+  letter-spacing: 0;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.ios-location-buttons {
+  width: 228px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ios-location-btn {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-body);
+  font-size: 13px;
+  font-weight: 510;
+  line-height: 16px;
+  text-align: center;
+  transition: transform 0.1s ease, filter 0.14s ease, background 0.14s ease;
+}
+
+.ios-location-btn:active {
+  transform: scale(0.98);
+}
+
+.ios-location-btn.primary {
+  background: #0088ff;
+  color: #ffffff;
+}
+
+.ios-location-btn.primary:hover {
+  filter: brightness(0.95);
+}
+
+.ios-location-btn.secondary {
+  background: rgba(120, 120, 128, 0.22);
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.ios-location-btn.secondary:hover {
+  background: rgba(120, 120, 128, 0.3);
 }
 
 /* ===========================

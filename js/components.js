@@ -1,6 +1,6 @@
-import { ASSETS } from './assets.js?v=6';
-import { getLang } from './i18n.js?v=6';
-import { state } from './state.js?v=6';
+import { ASSETS } from './assets.js?v=7';
+import { getLang } from './i18n.js?v=7';
+import { state } from './state.js?v=7';
 
 export function renderStatusBar(theme = 'dark') {
   const isLight = theme === 'light';

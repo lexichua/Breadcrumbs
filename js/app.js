@@ -1,18 +1,18 @@
-import { ASSETS } from './assets.js?v=6';
-import { getActiveBreadcrumbs } from './data.js?v=6';
-import { getLang } from './i18n.js?v=6';
-import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=6';
-import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=6';
-import { renderModal, renderToast } from './components.js?v=6';
+import { ASSETS } from './assets.js?v=7';
+import { getActiveBreadcrumbs } from './data.js?v=7';
+import { getLang } from './i18n.js?v=7';
+import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=7';
+import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=7';
+import { renderModal, renderToast } from './components.js?v=7';
 import {
   renderSplashScreen,
   renderLanguageScreen,
   renderSignInScreen,
-} from './screens/onboarding.js?v=6';
+} from './screens/onboarding.js?v=7';
 import {
   renderMapScreen,
   renderActiveNavigationScreen,
-} from './screens/map.js?v=6';
+} from './screens/map.js?v=7';
 import {
   renderAdminConfigScreen,
   renderChooseDestinationScreen,
@@ -21,8 +21,8 @@ import {
   renderReviewScreen,
   renderConfirmPlacementScreen,
   renderCreatedSuccessMapScreen,
-} from './screens/create.js?v=6';
-import { renderAccountScreen } from './screens/account.js?v=6';
+} from './screens/create.js?v=7';
+import { renderAccountScreen } from './screens/account.js?v=7';
 
 const root = document.getElementById('app-root');
 const fileInput = document.getElementById('camera-file-input');
@@ -326,14 +326,40 @@ root.addEventListener('click', (e) => {
 
     case 'signin-submit': {
       const idTrim = state.olympicId.trim().toLowerCase();
+      const showLocationPrompt = !state.locationPromptSeen;
       if (idTrim.includes('admin')) {
-        navigate('map', { role: 'admin', activeFilter: 'all', selectedDestId: null });
+        navigate('map', {
+          role: 'admin',
+          activeFilter: 'all',
+          selectedDestId: null,
+          locationPromptVisible: showLocationPrompt,
+        });
         showToast('Signed in as LA28 Admin');
       } else {
-        navigate('map', { activeFilter: 'all', selectedDestId: null });
+        navigate('map', {
+          activeFilter: 'all',
+          selectedDestId: null,
+          locationPromptVisible: showLocationPrompt,
+        });
       }
       break;
     }
+
+    case 'location-allow':
+      setState({
+        locationPromptVisible: false,
+        locationPromptSeen: true,
+        locationAllowed: true,
+      });
+      break;
+
+    case 'location-deny':
+      setState({
+        locationPromptVisible: false,
+        locationPromptSeen: true,
+        locationAllowed: false,
+      });
+      break;
 
     // --- Bottom Nav Bar ---
     case 'tab-map':
@@ -587,7 +613,12 @@ root.addEventListener('click', (e) => {
       break;
 
     case 'account-logout':
-      navigate('signin', { olympicId: '', password: '' });
+      navigate('signin', {
+        olympicId: '',
+        password: '',
+        locationPromptVisible: false,
+        locationPromptSeen: false,
+      });
       showToast('Logged out');
       break;
 
@@ -673,7 +704,7 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
   switch (dest) {
     case 'splash':
       clearSplashTimers();
-      navigate('splash');
+      navigate('splash', { locationPromptVisible: false, locationPromptSeen: false });
       break;
     case 'language':
       navigate('language', { languageReturnTo: null, animateGreeting: true });

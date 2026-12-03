@@ -1,4 +1,4 @@
-import { ASSETS } from './assets.js?v=6';
+import { ASSETS } from './assets.js?v=7';
 import {
   CATEGORY_META,
   VILLAGE_CENTER,
@@ -6,8 +6,8 @@ import {
   VILLAGE_MAX_BOUNDS,
   UCLA_HILL_BOUNDARY,
   getActiveBreadcrumbs,
-} from './data.js?v=6';
-import { getDestination } from './state.js?v=6';
+} from './data.js?v=7';
+import { getDestination } from './state.js?v=7';
 
 const STORAGE_KEY = 'breadcrumbs_mapbox_token';
 
@@ -440,7 +440,9 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
       });
     });
 
-    addUserMarker(USER_LOCATION, 0);
+    if (state.locationAllowed && !state.locationPromptVisible) {
+      addUserMarker(USER_LOCATION, 0);
+    }
 
     const camKey = state.selectedDestId
       ? `map-preview:${state.selectedDestId}`

@@ -1,6 +1,6 @@
-import { getLang } from '../i18n.js?v=6';
-import { state } from '../state.js?v=6';
-import { renderStatusBar, renderNavBar } from '../components.js?v=6';
+import { getLang } from '../i18n.js?v=7';
+import { state } from '../state.js?v=7';
+import { renderStatusBar, renderNavBar } from '../components.js?v=7';
 
 export function renderAccountScreen() {
   const t = getLang(state.language);

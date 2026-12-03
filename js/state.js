@@ -1,5 +1,5 @@
-import { INITIAL_DESTINATIONS } from './data.js?v=6';
-import { ASSETS } from './assets.js?v=6';
+import { INITIAL_DESTINATIONS } from './data.js?v=7';
+import { ASSETS } from './assets.js?v=7';
 
 export const state = {
   // Active screen ID
@@ -33,6 +33,9 @@ export const state = {
   accessibleRoute: false,
   drawerExpanded: false,
   activeCrumbIndex: 0,
+  locationPromptVisible: false,
+  locationPromptSeen: false,
+  locationAllowed: true,
 
   // Admin & Crowdsource Breadcrumb Creation
   createFlowMode: 'crowdsource', // 'admin' | 'crowdsource'

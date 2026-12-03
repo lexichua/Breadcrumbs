@@ -1,13 +1,13 @@
-import { ASSETS } from '../assets.js?v=6';
-import { CATEGORY_META, getActiveBreadcrumbs } from '../data.js?v=6';
-import { getLang } from '../i18n.js?v=6';
-import { state, getDestination } from '../state.js?v=6';
+import { ASSETS } from '../assets.js?v=7';
+import { CATEGORY_META, getActiveBreadcrumbs } from '../data.js?v=7';
+import { getLang } from '../i18n.js?v=7';
+import { state, getDestination } from '../state.js?v=7';
 import {
   renderStatusBar,
   renderSearchGlyph,
   renderNavBar,
   renderToggle,
-} from '../components.js?v=6';
+} from '../components.js?v=7';
 
 function renderRecenterButton(extraStyle = '') {
   return `
@@ -189,6 +189,25 @@ export function renderMapScreen() {
       }
 
       ${renderNavBar('map')}
+
+      ${
+        state.locationPromptVisible
+          ? `
+          <div class="ios-location-backdrop" role="dialog" aria-modal="true" aria-labelledby="ios-loc-title" aria-describedby="ios-loc-desc">
+            <div class="ios-location-alert">
+              <div class="ios-location-copy">
+                <h2 class="ios-location-title" id="ios-loc-title">Allow “Breadcrumbs” to Access your location?</h2>
+                <p class="ios-location-desc" id="ios-loc-desc">Your current location will be displayed on the map and used for directions and nearby search results.</p>
+              </div>
+              <div class="ios-location-buttons">
+                <button type="button" class="ios-location-btn primary" data-action="location-allow">Allow</button>
+                <button type="button" class="ios-location-btn secondary" data-action="location-deny">Don’t Allow</button>
+              </div>
+            </div>
+          </div>
+        `
+          : ''
+      }
     </div>
   `;
 }
