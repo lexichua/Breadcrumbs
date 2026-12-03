@@ -1,18 +1,18 @@
-import { ASSETS } from './assets.js?v=10';
-import { getActiveBreadcrumbs } from './data.js?v=10';
-import { getLang } from './i18n.js?v=10';
-import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=10';
-import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=10';
-import { renderModal, renderToast } from './components.js?v=10';
+import { ASSETS } from './assets.js?v=11';
+import { getActiveBreadcrumbs } from './data.js?v=11';
+import { getLang } from './i18n.js?v=11';
+import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=11';
+import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=11';
+import { renderModal, renderToast } from './components.js?v=11';
 import {
   renderSplashScreen,
   renderLanguageScreen,
   renderSignInScreen,
-} from './screens/onboarding.js?v=10';
+} from './screens/onboarding.js?v=11';
 import {
   renderMapScreen,
   renderActiveNavigationScreen,
-} from './screens/map.js?v=10';
+} from './screens/map.js?v=11';
 import {
   renderAdminConfigScreen,
   renderAddLocationScreen,
@@ -22,8 +22,8 @@ import {
   renderReviewScreen,
   renderConfirmPlacementScreen,
   renderCreatedSuccessMapScreen,
-} from './screens/create.js?v=10';
-import { renderAccountScreen } from './screens/account.js?v=10';
+} from './screens/create.js?v=11';
+import { renderAccountScreen } from './screens/account.js?v=11';
 
 const root = document.getElementById('app-root');
 const fileInput = document.getElementById('camera-file-input');
@@ -392,6 +392,7 @@ root.addEventListener('click', (e) => {
           lngLat: defaultDraftLngLat('nike-lounge'),
           photo: ASSETS.photoBlueLights,
           instruction: '',
+          accessible: false,
         };
         navigate('create-map', {
           createFlowMode: 'crowdsource',
@@ -617,6 +618,7 @@ root.addEventListener('click', (e) => {
         lngLat: defaultDraftLngLat(target.dataset.dest),
         photo: ASSETS.photoBlueLights,
         instruction: '',
+        accessible: false,
       };
       navigate('create-map', {
         adminSelectedDestId: target.dataset.dest,
@@ -658,6 +660,7 @@ root.addEventListener('click', (e) => {
         lngLat: [...(state.draftBreadcrumb.lngLat || defaultDraftLngLat(dest.id))],
         photo: state.draftBreadcrumb.photo || ASSETS.photoBlueLights,
         instruction: state.draftBreadcrumb.instruction || '',
+        accessible: Boolean(state.draftBreadcrumb.accessible),
       };
       if (state.draftStepIndex < state.draftSteps.length) {
         state.draftSteps[state.draftStepIndex] = captured;
@@ -673,6 +676,19 @@ root.addEventListener('click', (e) => {
     case 'review-back':
       navigate('create-camera');
       break;
+
+    case 'review-toggle-accessible': {
+      if (!state.draftSteps.length) {
+        state.draftSteps.push({ ...state.draftBreadcrumb });
+        state.draftStepIndex = 0;
+      }
+      const step = state.draftSteps[state.draftStepIndex] || state.draftBreadcrumb;
+      const nextVal = !Boolean(step.accessible);
+      step.accessible = nextVal;
+      state.draftBreadcrumb.accessible = nextVal;
+      setState({});
+      break;
+    }
 
     case 'review-select-step': {
       const nextIdx = Number(target.dataset.index) || 0;
@@ -719,6 +735,7 @@ root.addEventListener('click', (e) => {
         lngLat: nextLngLat,
         photo: samplePhotos[nextStepNum % samplePhotos.length],
         instruction: '',
+        accessible: Boolean(prevStep.accessible),
       };
       navigate('create-map');
       break;
@@ -760,6 +777,7 @@ root.addEventListener('click', (e) => {
         : [state.draftBreadcrumb];
       stepsToSave.forEach((step, idx) => {
         const placedLngLat = step.lngLat || defaultDraftLngLat(dest.id);
+        const isAcc = Boolean(step.accessible);
         const newCrumb = {
           id: `bc-custom-${Date.now()}-${idx}`,
           lngLat: [...placedLngLat],
@@ -768,11 +786,19 @@ root.addEventListener('click', (e) => {
             (step.instruction || '').trim() ||
             `Look for this landmark near ${dest.name}.`,
         };
-        dest.breadcrumbs.push(newCrumb);
+        if (isAcc) {
+          if (!Array.isArray(dest.accessibleBreadcrumbs)) {
+            dest.accessibleBreadcrumbs = getActiveBreadcrumbs(dest, true).map((c) => ({ ...c }));
+          }
+          dest.accessibleBreadcrumbs.push(newCrumb);
+        } else {
+          dest.breadcrumbs.push(newCrumb);
+        }
         state.savedBreadcrumbsOnMap.push({
           destId: dest.id,
           lngLat: [...placedLngLat],
           instruction: newCrumb.instruction,
+          accessible: isAcc,
         });
       });
       const savedCount = stepsToSave.length;

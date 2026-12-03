@@ -1,4 +1,4 @@
-import { ASSETS } from './assets.js?v=10';
+import { ASSETS } from './assets.js?v=11';
 import {
   CATEGORY_META,
   VILLAGE_CENTER,
@@ -6,8 +6,8 @@ import {
   VILLAGE_MAX_BOUNDS,
   UCLA_HILL_BOUNDARY,
   getActiveBreadcrumbs,
-} from './data.js?v=10';
-import { getDestination } from './state.js?v=10';
+} from './data.js?v=11';
+import { getDestination } from './state.js?v=11';
 
 const STORAGE_KEY = 'breadcrumbs_mapbox_token';
 
@@ -469,6 +469,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
     state.savedBreadcrumbsOnMap.forEach((bc) => {
       addBreadcrumbMarker(bc.lngLat, {
         savedSmall: true,
+        accessible: Boolean(bc.accessible),
         title: bc.instruction,
         onClick: () => callbacks.onSelectDest?.(bc.destId),
       });
@@ -643,12 +644,13 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
         if (step.lngLat) {
           addBreadcrumbMarker(step.lngLat, {
             savedSmall: true,
+            accessible: Boolean(step.accessible),
             title: `Step ${idx + 1}`,
           });
         }
       });
     } else if (state.screen === 'create-confirm') {
-      // Figma 292:3555: Zoomed map with user cone, destination pin, and white-bordered gold square
+      // Figma 292:3555: Zoomed map with user cone, destination pin, and white-bordered gold/blue square
       const stepsToPreview =
         state.draftSteps && state.draftSteps.length
           ? state.draftSteps
@@ -668,6 +670,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
         addBreadcrumbMarker(pos, {
           draft: isCurrent,
           savedSmall: !isCurrent,
+          accessible: Boolean(step.accessible),
           title: isCurrent ? 'Drag or tap map to adjust breadcrumb' : `Step ${idx + 1}`,
           onDragEnd: isCurrent ? (newPos) => callbacks.onMoveDraft?.(newPos) : undefined,
         });
@@ -675,7 +678,11 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
     } else {
       addUserMarker([draftLngLat[0] - 0.00015, draftLngLat[1] + 0.00018], 30);
       addDestinationMarker(dest, { selected: false, clickable: false });
-      addBreadcrumbMarker(draftLngLat, { savedSmall: true, title: 'Saved breadcrumb' });
+      addBreadcrumbMarker(draftLngLat, {
+        savedSmall: true,
+        accessible: Boolean(state.draftBreadcrumb.accessible),
+        title: 'Saved breadcrumb',
+      });
     }
 
     const camKey = `${state.screen}:${dest.id}:${state.draftStepIndex}`;

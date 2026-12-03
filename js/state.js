@@ -1,5 +1,5 @@
-import { INITIAL_DESTINATIONS } from './data.js?v=10';
-import { ASSETS } from './assets.js?v=10';
+import { INITIAL_DESTINATIONS } from './data.js?v=11';
+import { ASSETS } from './assets.js?v=11';
 
 export const state = {
   // Active screen ID
@@ -46,6 +46,7 @@ export const state = {
     lngLat: [-118.4495, 34.07195],
     photo: ASSETS.photoBlueLights,
     instruction: '',
+    accessible: false,
   },
   draftSteps: [], // multi-step breadcrumbs captured during Create flow
   draftStepIndex: 0,

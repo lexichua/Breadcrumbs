@@ -1,8 +1,8 @@
-import { ASSETS } from '../assets.js?v=10';
-import { CATEGORY_META } from '../data.js?v=10';
-import { getLang } from '../i18n.js?v=10';
-import { state, getDestination } from '../state.js?v=10';
-import { renderStatusBar, renderSearchGlyph } from '../components.js?v=10';
+import { ASSETS } from '../assets.js?v=11';
+import { CATEGORY_META } from '../data.js?v=11';
+import { getLang } from '../i18n.js?v=11';
+import { state, getDestination } from '../state.js?v=11';
+import { renderStatusBar, renderSearchGlyph, renderToggle } from '../components.js?v=11';
 
 const ADD_LOCATION_CATEGORIES = [
   { id: 'services', label: 'Service', icon: ASSETS.badgeServices },
@@ -304,7 +304,7 @@ export function renderCreateMapScreen() {
 
       <div class="create-walk-pill">Walk to where you want your Breadcrumb</div>
 
-      <button type="button" class="btn-amber create-map-cta" data-action="create-open-camera">
+      <button type="button" class="create-gold-cta" data-action="create-open-camera">
         ${t.createBreadcrumbBtn}
       </button>
     </div>
@@ -366,6 +366,7 @@ export function renderReviewScreen() {
   const safeIdx = Math.max(0, Math.min(state.draftStepIndex, steps.length - 1));
   const currentStep = steps[safeIdx] || state.draftBreadcrumb;
   const photo = currentStep.photo || ASSETS.photoBlueLights;
+  const isStepAccessible = Boolean(currentStep.accessible);
 
   return `
     <div class="screen screen-map-overlay">
@@ -389,10 +390,10 @@ export function renderReviewScreen() {
         <div class="review-step-dots" role="tablist" aria-label="Captured steps">
           ${steps
             .map(
-              (_, idx) => `
+              (step, idx) => `
               <button
                 type="button"
-                class="review-step-dot ${idx === safeIdx ? 'active' : ''}"
+                class="review-step-dot ${idx === safeIdx ? 'active' : ''} ${step.accessible ? 'accessible' : ''}"
                 data-action="review-select-step"
                 data-index="${idx}"
                 aria-label="Step ${idx + 1}"
@@ -401,6 +402,19 @@ export function renderReviewScreen() {
             `
             )
             .join('')}
+        </div>
+
+        <div class="review-accessibility-row">
+          <span class="review-accessibility-label">Is this for accessibility purposes?</span>
+          <div class="review-accessibility-controls">
+            ${renderToggle(isStepAccessible, 'review-toggle-accessible')}
+            <svg class="review-wheelchair-icon ${isStepAccessible ? 'active' : ''}" width="15" height="18" viewBox="0 0 15 18" fill="none" aria-hidden="true">
+              <circle cx="5.2" cy="2.6" r="1.6" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M5.2 4.8V10.1H10.5L12.6 15.2H14.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M5.2 7.4H9.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M9.6 13.5C9.1 15.2 7.5 16.5 5.6 16.5C3.3 16.5 1.5 14.7 1.5 12.4C1.5 10.6 2.7 9 4.4 8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
         </div>
 
         <textarea
