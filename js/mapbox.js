@@ -1,4 +1,4 @@
-import { ASSETS } from './assets.js?v=7';
+import { ASSETS } from './assets.js?v=8';
 import {
   CATEGORY_META,
   VILLAGE_CENTER,
@@ -6,8 +6,8 @@ import {
   VILLAGE_MAX_BOUNDS,
   UCLA_HILL_BOUNDARY,
   getActiveBreadcrumbs,
-} from './data.js?v=7';
-import { getDestination } from './state.js?v=7';
+} from './data.js?v=8';
+import { getDestination } from './state.js?v=8';
 
 const STORAGE_KEY = 'breadcrumbs_mapbox_token';
 
@@ -33,6 +33,7 @@ export function setMapboxToken(token) {
 const MAP_SCREENS = new Set([
   'map',
   'nav-active',
+  'admin-add-location',
   'create-map',
   'create-confirm',
   'create-saved',
@@ -259,6 +260,9 @@ function ensureMapInitialized() {
     } else if (screen === 'create-map' || screen === 'create-confirm') {
       const lngLat = [Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))];
       currentCallbacks.onMoveDraft?.(lngLat);
+    } else if (screen === 'admin-add-location') {
+      const lngLat = [Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))];
+      currentCallbacks.onPlaceNewLocation?.(lngLat);
     }
   });
 
@@ -385,6 +389,35 @@ function addBreadcrumbMarker(
     .addTo(mapInstance);
 
   if (draft && onDragEnd) {
+    marker.on('dragend', () => {
+      const pos = marker.getLngLat();
+      onDragEnd([Number(pos.lng.toFixed(6)), Number(pos.lat.toFixed(6))]);
+    });
+  }
+
+  activeMarkers.push(marker);
+}
+
+function addDraftLocationMarker(lngLat, category, { onDragEnd } = {}) {
+  const meta = CATEGORY_META[category] || CATEGORY_META.services;
+  const el = document.createElement('div');
+  el.className = 'mb-pin-marker draft-location-pin';
+  el.title = 'Drag or tap map to adjust location';
+
+  const img = document.createElement('img');
+  img.src = meta.badge || meta.pin;
+  img.alt = meta.label;
+  el.appendChild(img);
+
+  const marker = new window.mapboxgl.Marker({
+    element: el,
+    anchor: 'center',
+    draggable: true,
+  })
+    .setLngLat(lngLat)
+    .addTo(mapInstance);
+
+  if (onDragEnd) {
     marker.on('dragend', () => {
       const pos = marker.getLngLat();
       onDragEnd([Number(pos.lng.toFixed(6)), Number(pos.lat.toFixed(6))]);
@@ -529,6 +562,48 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
           pitch: 12,
           padding: scaledPadding(195, 110, 24, 24),
           duration: 650,
+        });
+      }
+    }
+    return;
+  }
+
+  // 2.5 ADMIN ADD MAP LOCATION (Figma 200:7219 / 292:5293 / 292:5216)
+  if (state.screen === 'admin-add-location') {
+    updateRouteLine(null);
+    setPreviewDim(false);
+    const nl = state.newLocation;
+
+    if (nl.lngLat && nl.category) {
+      addDraftLocationMarker(nl.lngLat, nl.category, {
+        onDragEnd: (pos) => callbacks.onMoveNewLocation?.(pos),
+      });
+    }
+
+    const camKey =
+      nl.step === 'details' && nl.lngLat
+        ? `add-loc-details:${nl.lngLat[0]},${nl.lngLat[1]}`
+        : `add-loc-picker`;
+
+    if (forceCamera || camKey !== lastCameraKey) {
+      lastCameraKey = camKey;
+      if (nl.step === 'details' && nl.lngLat) {
+        map.flyTo({
+          center: nl.lngLat,
+          zoom: 16.3,
+          bearing: 0,
+          pitch: 0,
+          padding: scaledPadding(130, 435, 20, 20),
+          duration: 500,
+        });
+      } else {
+        map.flyTo({
+          center: VILLAGE_CENTER,
+          zoom: 15.5,
+          bearing: 0,
+          pitch: 0,
+          padding: scaledPadding(130, 260, 10, 10),
+          duration: 550,
         });
       }
     }

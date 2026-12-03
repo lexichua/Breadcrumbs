@@ -1,4 +1,4 @@
-import { ASSETS } from './assets.js?v=7';
+import { ASSETS } from './assets.js?v=8';
 
 export const LANGUAGES = [
   {

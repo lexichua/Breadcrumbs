@@ -1,5 +1,5 @@
-import { INITIAL_DESTINATIONS } from './data.js?v=7';
-import { ASSETS } from './assets.js?v=7';
+import { INITIAL_DESTINATIONS } from './data.js?v=8';
+import { ASSETS } from './assets.js?v=8';
 
 export const state = {
   // Active screen ID
@@ -48,6 +48,15 @@ export const state = {
     instruction: '',
   },
   savedBreadcrumbsOnMap: [], // newly confirmed breadcrumbs shown on map
+
+  // Admin Add Map Location Flow (Figma 200:7219 / 292:5293 / 292:5216)
+  newLocation: {
+    step: 'pick-category', // 'pick-category' | 'place-pin' | 'details'
+    category: null, // 'services' | 'sports' | 'dining' | 'medical' | 'transit'
+    lngLat: null,
+    name: '',
+    description: '',
+  },
 
   // Account & Modal
   modal: null, // null | 'help' | 'privacy' | 'support' | 'accessibility' | 'config-info'

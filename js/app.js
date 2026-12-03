@@ -1,28 +1,29 @@
-import { ASSETS } from './assets.js?v=7';
-import { getActiveBreadcrumbs } from './data.js?v=7';
-import { getLang } from './i18n.js?v=7';
-import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=7';
-import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=7';
-import { renderModal, renderToast } from './components.js?v=7';
+import { ASSETS } from './assets.js?v=8';
+import { getActiveBreadcrumbs } from './data.js?v=8';
+import { getLang } from './i18n.js?v=8';
+import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=8';
+import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=8';
+import { renderModal, renderToast } from './components.js?v=8';
 import {
   renderSplashScreen,
   renderLanguageScreen,
   renderSignInScreen,
-} from './screens/onboarding.js?v=7';
+} from './screens/onboarding.js?v=8';
 import {
   renderMapScreen,
   renderActiveNavigationScreen,
-} from './screens/map.js?v=7';
+} from './screens/map.js?v=8';
 import {
   renderAdminConfigScreen,
+  renderAddLocationScreen,
   renderChooseDestinationScreen,
   renderCreateMapScreen,
   renderCameraScreen,
   renderReviewScreen,
   renderConfirmPlacementScreen,
   renderCreatedSuccessMapScreen,
-} from './screens/create.js?v=7';
-import { renderAccountScreen } from './screens/account.js?v=7';
+} from './screens/create.js?v=8';
+import { renderAccountScreen } from './screens/account.js?v=8';
 
 const root = document.getElementById('app-root');
 const fileInput = document.getElementById('camera-file-input');
@@ -94,6 +95,19 @@ const mapCallbacks = {
     syncMapbox(state, mapCallbacks, { forceCamera: false });
     showToast('Breadcrumb pin moved', 1400);
   },
+  onPlaceNewLocation: (lngLat) => {
+    if (!state.newLocation.category) {
+      showToast('Select a category first', 1600);
+      return;
+    }
+    state.newLocation.lngLat = lngLat;
+    state.newLocation.step = 'details';
+    setState({});
+  },
+  onMoveNewLocation: (lngLat) => {
+    state.newLocation.lngLat = lngLat;
+    syncMapbox(state, mapCallbacks, { forceCamera: false });
+  },
 };
 
 function renderCurrentScreen() {
@@ -110,6 +124,8 @@ function renderCurrentScreen() {
       return renderActiveNavigationScreen();
     case 'admin-config':
       return renderAdminConfigScreen();
+    case 'admin-add-location':
+      return renderAddLocationScreen();
     case 'admin-destinations':
       return renderChooseDestinationScreen();
     case 'create-map':
@@ -484,6 +500,92 @@ root.addEventListener('click', (e) => {
     }
 
     // --- Admin & Crowdsource Breadcrumb Creation ---
+    case 'admin-start-add-location':
+      navigate('admin-add-location', {
+        role: 'admin',
+        newLocation: {
+          step: 'pick-category',
+          category: null,
+          lngLat: null,
+          name: '',
+          description: '',
+        },
+      });
+      break;
+
+    case 'add-loc-back':
+      if (state.newLocation.step === 'details') {
+        state.newLocation.step = 'place-pin';
+        state.newLocation.lngLat = null;
+        setState({});
+      } else {
+        navigate('admin-config');
+      }
+      break;
+
+    case 'add-loc-select-cat':
+      state.newLocation.category = target.dataset.category;
+      state.newLocation.step = 'place-pin';
+      setState({});
+      break;
+
+    case 'add-loc-change-cat':
+      state.newLocation.step = 'place-pin';
+      setState({});
+      break;
+
+    case 'add-loc-submit': {
+      const nl = state.newLocation;
+      const category = nl.category || 'services';
+      const fallbackLabels = {
+        services: 'New Service Point',
+        sports: 'New Sports Facility',
+        dining: 'New Dining Hall',
+        medical: 'New Health Center',
+        transit: 'New Transit Stop',
+      };
+      const name = nl.name.trim() || fallbackLabels[category] || 'New Village Location';
+      const description =
+        nl.description.trim() || 'Official LA28 Olympic Village location';
+      const placedLngLat = nl.lngLat || [-118.4508, 34.0725];
+      const newId = 'custom-loc-' + Date.now();
+      const newDest = {
+        id: newId,
+        name,
+        description,
+        category,
+        distance: '0.18 mi • 4 min',
+        accessibleDistance: '0.21 mi • 5 min (Step-Free)',
+        lngLat: [...placedLngLat],
+        breadcrumbs: [
+          {
+            id: `${newId}-bc-1`,
+            lngLat: [
+              Number((placedLngLat[0] - 0.00025).toFixed(6)),
+              Number((placedLngLat[1] - 0.00022).toFixed(6)),
+            ],
+            photo: ASSETS.photoWaterFountain,
+            instruction: `Follow the path toward ${name}.`,
+          },
+        ],
+      };
+      state.destinations.unshift(newDest);
+      state.newLocation = {
+        step: 'pick-category',
+        category: null,
+        lngLat: null,
+        name: '',
+        description: '',
+      };
+      navigate('map', {
+        activeFilter: 'all',
+        selectedDestId: newId,
+        locationPromptVisible: false,
+      });
+      showToast(`Added ${name} to Village Map!`);
+      break;
+    }
+
     case 'admin-open-destinations':
     case 'admin-start-create':
       navigate('admin-destinations', {
@@ -648,6 +750,10 @@ root.addEventListener('input', (e) => {
     setState({ mapSearch: el.value, mapSearchOpen: true });
   } else if (el.id === 'admin-dest-search') {
     setState({ adminDestSearch: el.value });
+  } else if (el.id === 'add-loc-name-input') {
+    state.newLocation.name = el.value;
+  } else if (el.id === 'add-loc-desc-input') {
+    state.newLocation.description = el.value;
   } else if (el.id === 'review-direction-input') {
     state.draftBreadcrumb.instruction = el.value;
     const quickFill = root.querySelector('.review-quick-fill');
@@ -751,6 +857,18 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
       break;
     case 'admin-config':
       navigate('admin-config', { role: 'admin', createFlowMode: 'admin' });
+      break;
+    case 'admin-add-location':
+      navigate('admin-add-location', {
+        role: 'admin',
+        newLocation: {
+          step: 'pick-category',
+          category: null,
+          lngLat: null,
+          name: '',
+          description: '',
+        },
+      });
       break;
     case 'admin-destinations':
       navigate('admin-destinations', { role: 'admin', createFlowMode: 'admin' });
