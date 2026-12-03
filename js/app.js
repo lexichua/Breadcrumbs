@@ -1,18 +1,18 @@
-import { ASSETS } from './assets.js?v=8';
-import { getActiveBreadcrumbs } from './data.js?v=8';
-import { getLang } from './i18n.js?v=8';
-import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=8';
-import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=8';
-import { renderModal, renderToast } from './components.js?v=8';
+import { ASSETS } from './assets.js?v=9';
+import { getActiveBreadcrumbs } from './data.js?v=9';
+import { getLang } from './i18n.js?v=9';
+import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=9';
+import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=9';
+import { renderModal, renderToast } from './components.js?v=9';
 import {
   renderSplashScreen,
   renderLanguageScreen,
   renderSignInScreen,
-} from './screens/onboarding.js?v=8';
+} from './screens/onboarding.js?v=9';
 import {
   renderMapScreen,
   renderActiveNavigationScreen,
-} from './screens/map.js?v=8';
+} from './screens/map.js?v=9';
 import {
   renderAdminConfigScreen,
   renderAddLocationScreen,
@@ -22,8 +22,8 @@ import {
   renderReviewScreen,
   renderConfirmPlacementScreen,
   renderCreatedSuccessMapScreen,
-} from './screens/create.js?v=8';
-import { renderAccountScreen } from './screens/account.js?v=8';
+} from './screens/create.js?v=9';
+import { renderAccountScreen } from './screens/account.js?v=9';
 
 const root = document.getElementById('app-root');
 const fileInput = document.getElementById('camera-file-input');
@@ -554,6 +554,7 @@ root.addEventListener('click', (e) => {
         name,
         description,
         category,
+        addedByAdmin: true,
         distance: '0.18 mi • 4 min',
         accessibleDistance: '0.21 mi • 5 min (Step-Free)',
         lngLat: [...placedLngLat],
@@ -577,12 +578,8 @@ root.addEventListener('click', (e) => {
         name: '',
         description: '',
       };
-      navigate('map', {
-        activeFilter: 'all',
-        selectedDestId: newId,
-        locationPromptVisible: false,
-      });
-      showToast(`Added ${name} to Village Map!`);
+      setState({});
+      showToast(`Added ${name} to map`);
       break;
     }
 

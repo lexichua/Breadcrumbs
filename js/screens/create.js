@@ -1,8 +1,8 @@
-import { ASSETS } from '../assets.js?v=8';
-import { CATEGORY_META } from '../data.js?v=8';
-import { getLang } from '../i18n.js?v=8';
-import { state, getDestination } from '../state.js?v=8';
-import { renderStatusBar, renderSearchGlyph } from '../components.js?v=8';
+import { ASSETS } from '../assets.js?v=9';
+import { CATEGORY_META } from '../data.js?v=9';
+import { getLang } from '../i18n.js?v=9';
+import { state, getDestination } from '../state.js?v=9';
+import { renderStatusBar, renderSearchGlyph } from '../components.js?v=9';
 
 const ADD_LOCATION_CATEGORIES = [
   { id: 'services', label: 'Service', icon: ASSETS.badgeServices },

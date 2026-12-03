@@ -1,5 +1,5 @@
-import { INITIAL_DESTINATIONS } from './data.js?v=8';
-import { ASSETS } from './assets.js?v=8';
+import { INITIAL_DESTINATIONS } from './data.js?v=9';
+import { ASSETS } from './assets.js?v=9';
 
 export const state = {
   // Active screen ID

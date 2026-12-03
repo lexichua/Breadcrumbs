@@ -1,4 +1,4 @@
-import { ASSETS } from './assets.js?v=8';
+import { ASSETS } from './assets.js?v=9';
 import {
   CATEGORY_META,
   VILLAGE_CENTER,
@@ -6,8 +6,8 @@ import {
   VILLAGE_MAX_BOUNDS,
   UCLA_HILL_BOUNDARY,
   getActiveBreadcrumbs,
-} from './data.js?v=8';
-import { getDestination } from './state.js?v=8';
+} from './data.js?v=9';
+import { getDestination } from './state.js?v=9';
 
 const STORAGE_KEY = 'breadcrumbs_mapbox_token';
 
@@ -574,6 +574,12 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
     setPreviewDim(false);
     const nl = state.newLocation;
 
+    // Show any locations already added during the Add Map Location flow
+    const addedDests = state.destinations.filter((d) => d.addedByAdmin);
+    addedDests.forEach((d) => {
+      addDestinationMarker(d, { selected: false, clickable: false });
+    });
+
     if (nl.lngLat && nl.category) {
       addDraftLocationMarker(nl.lngLat, nl.category, {
         onDragEnd: (pos) => callbacks.onMoveNewLocation?.(pos),
@@ -583,7 +589,7 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
     const camKey =
       nl.step === 'details' && nl.lngLat
         ? `add-loc-details:${nl.lngLat[0]},${nl.lngLat[1]}`
-        : `add-loc-picker`;
+        : `add-loc-picker:${addedDests.length}`;
 
     if (forceCamera || camKey !== lastCameraKey) {
       lastCameraKey = camKey;
