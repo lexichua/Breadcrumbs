@@ -1,4 +1,4 @@
-import { ASSETS } from './assets.js?v=9';
+import { ASSETS } from './assets.js?v=10';
 
 export const VILLAGE_CENTER = [-118.4508, 34.0725];
 export const USER_LOCATION = [-118.4512, 34.0708]; // Dykstra Hall / De Neve Dr

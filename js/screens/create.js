@@ -1,8 +1,8 @@
-import { ASSETS } from '../assets.js?v=9';
-import { CATEGORY_META } from '../data.js?v=9';
-import { getLang } from '../i18n.js?v=9';
-import { state, getDestination } from '../state.js?v=9';
-import { renderStatusBar, renderSearchGlyph } from '../components.js?v=9';
+import { ASSETS } from '../assets.js?v=10';
+import { CATEGORY_META } from '../data.js?v=10';
+import { getLang } from '../i18n.js?v=10';
+import { state, getDestination } from '../state.js?v=10';
+import { renderStatusBar, renderSearchGlyph } from '../components.js?v=10';
 
 const ADD_LOCATION_CATEGORIES = [
   { id: 'services', label: 'Service', icon: ASSETS.badgeServices },
@@ -292,24 +292,17 @@ export function renderChooseDestinationScreen() {
 
 export function renderCreateMapScreen() {
   const t = getLang(state.language);
-  const dest = getDestination(state.adminSelectedDestId);
-  const isAdmin = state.createFlowMode === 'admin';
 
   return `
     <div class="screen screen-map-overlay">
       <div class="top-white-scrim"></div>
       ${renderStatusBar('dark')}
 
-      <button type="button" class="map-floating-back" data-action="create-map-back" aria-label="Back">
+      <button type="button" class="map-floating-back subtle" data-action="create-map-back" aria-label="Back">
         <img src="${ASSETS.backChevron}" alt="" style="width:7px;height:13px;" />
       </button>
 
-      <div class="map-floating-pill">
-        <span>${dest.name}</span>
-        <span class="tag">${isAdmin ? 'Admin' : 'Crowdsource'}</span>
-      </div>
-
-      <div class="map-drag-hint">Tap map or drag golden square to place</div>
+      <div class="create-walk-pill">Walk to where you want your Breadcrumb</div>
 
       <button type="button" class="btn-amber create-map-cta" data-action="create-open-camera">
         ${t.createBreadcrumbBtn}
@@ -332,7 +325,7 @@ export function renderCameraScreen() {
         <img src="${photo}" alt="Camera viewfinder" />
       </div>
 
-      <!-- 4 Viewfinder Corner Brackets (Figma 180:6527 / 200:8169) -->
+      <!-- 4 Viewfinder Corner Brackets (Figma 292:3567) -->
       <img class="vf-corner tl" src="${ASSETS.viewfinderCornerLeft}" alt="" />
       <img class="vf-corner tr" src="${ASSETS.viewfinderCornerRight}" alt="" />
       <img class="vf-corner bl" src="${ASSETS.viewfinderCornerLeft}" alt="" />
@@ -341,8 +334,18 @@ export function renderCameraScreen() {
       ${renderStatusBar('light')}
 
       <div class="camera-top-controls">
-        <button type="button" class="camera-pill-btn" data-action="camera-back">Cancel</button>
-        <button type="button" class="camera-pill-btn" data-action="camera-upload">Upload Photo</button>
+        <button type="button" class="camera-icon-btn" data-action="camera-back" aria-label="Back">
+          <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+            <path d="M7 1L1 7L7 13" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="camera-icon-btn" data-action="camera-upload" aria-label="Upload landmark photo" title="Upload Photo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+            <circle cx="8.5" cy="10.5" r="1.5"></circle>
+            <path d="M21 15l-5-5L5 19"></path>
+          </svg>
+        </button>
       </div>
 
       <h2 class="camera-title">${t.snapTitle}</h2>
@@ -358,37 +361,65 @@ export function renderCameraScreen() {
 
 export function renderReviewScreen() {
   const t = getLang(state.language);
-  const photo = state.draftBreadcrumb.photo || ASSETS.photoBlueLights;
+  const dest = getDestination(state.adminSelectedDestId);
+  const steps = state.draftSteps.length ? state.draftSteps : [state.draftBreadcrumb];
+  const safeIdx = Math.max(0, Math.min(state.draftStepIndex, steps.length - 1));
+  const currentStep = steps[safeIdx] || state.draftBreadcrumb;
+  const photo = currentStep.photo || ASSETS.photoBlueLights;
 
   return `
-    <div class="screen screen-review">
+    <div class="screen screen-map-overlay">
+      <div class="top-white-scrim"></div>
       ${renderStatusBar('dark')}
 
-      <button type="button" class="review-back-btn" data-action="review-back" aria-label="Retake photo">
+      <button type="button" class="review-back-btn" data-action="review-back" aria-label="Back to camera">
         <img src="${ASSETS.backChevron}" alt="" style="width:7px;height:13px;" />
       </button>
 
       <h1 class="page-title-archivo review-header">${t.reviewHeader}</h1>
 
-      <div class="review-photo-box">
-        <img src="${photo}" alt="Captured landmark preview" />
-      </div>
+      <!-- Floating Dark Review Card (Figma 292:3351) -->
+      <section class="review-dark-card" aria-label="Review breadcrumb step">
+        <span class="review-card-handle" aria-hidden="true"></span>
 
-      <textarea
-        class="review-textarea"
-        id="review-direction-input"
-        placeholder="${t.directionPlaceholder}"
-      >${escapeHtml(state.draftBreadcrumb.instruction)}</textarea>
+        <div class="review-dark-photo">
+          <img src="${photo}" alt="Captured landmark preview" />
+        </div>
 
-      ${
-        !state.draftBreadcrumb.instruction.trim()
-          ? `<button type="button" class="review-quick-fill" data-action="review-fill-sample">
-               + Fill sample direction
-             </button>`
-          : ''
-      }
+        <div class="review-step-dots" role="tablist" aria-label="Captured steps">
+          ${steps
+            .map(
+              (_, idx) => `
+              <button
+                type="button"
+                class="review-step-dot ${idx === safeIdx ? 'active' : ''}"
+                data-action="review-select-step"
+                data-index="${idx}"
+                aria-label="Step ${idx + 1}"
+                aria-selected="${idx === safeIdx ? 'true' : 'false'}"
+              ></button>
+            `
+            )
+            .join('')}
+        </div>
 
-      <button type="button" class="btn-amber review-cta" data-action="review-preview">
+        <textarea
+          class="review-dark-textarea"
+          id="review-direction-input"
+          placeholder="The ${escapeAttr(dest.name)} is in the room with the glowing blue lights."
+        >${escapeHtml(currentStep.instruction)}</textarea>
+
+        <div class="review-card-actions">
+          <button type="button" class="review-card-btn prev" data-action="review-prev">
+            ${t.prevBtn}
+          </button>
+          <button type="button" class="review-card-btn add-step" data-action="review-add-step">
+            Add Another Step
+          </button>
+        </div>
+      </section>
+
+      <button type="button" class="review-preview-cta" data-action="review-preview">
         ${t.previewBreadcrumbBtn}
       </button>
     </div>
@@ -397,25 +428,17 @@ export function renderReviewScreen() {
 
 export function renderConfirmPlacementScreen() {
   const t = getLang(state.language);
-  const dest = getDestination(state.adminSelectedDestId);
 
   return `
     <div class="screen screen-map-overlay">
       <div class="top-white-scrim"></div>
       ${renderStatusBar('dark')}
 
-      <button type="button" class="map-floating-back" data-action="confirm-back" aria-label="Back to review">
+      <button type="button" class="map-floating-back subtle" data-action="confirm-back" aria-label="Back to review">
         <img src="${ASSETS.backChevron}" alt="" style="width:7px;height:13px;" />
       </button>
 
-      <div class="map-floating-pill">
-        <span>Preview on Route</span>
-        <span class="tag">${dest.name}</span>
-      </div>
-
-      <div class="map-drag-hint">Drag pin or pan map to fine-tune</div>
-
-      <button type="button" class="btn-amber confirm-cta" data-action="confirm-save">
+      <button type="button" class="confirm-gold-cta" data-action="confirm-save">
         ${t.confirmBtn}
       </button>
     </div>

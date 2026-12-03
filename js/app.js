@@ -1,18 +1,18 @@
-import { ASSETS } from './assets.js?v=9';
-import { getActiveBreadcrumbs } from './data.js?v=9';
-import { getLang } from './i18n.js?v=9';
-import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=9';
-import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=9';
-import { renderModal, renderToast } from './components.js?v=9';
+import { ASSETS } from './assets.js?v=10';
+import { getActiveBreadcrumbs } from './data.js?v=10';
+import { getLang } from './i18n.js?v=10';
+import { state, subscribe, setState, navigate, showToast, getDestination } from './state.js?v=10';
+import { syncMapbox, recenterMap, resizeMapbox } from './mapbox.js?v=10';
+import { renderModal, renderToast } from './components.js?v=10';
 import {
   renderSplashScreen,
   renderLanguageScreen,
   renderSignInScreen,
-} from './screens/onboarding.js?v=9';
+} from './screens/onboarding.js?v=10';
 import {
   renderMapScreen,
   renderActiveNavigationScreen,
-} from './screens/map.js?v=9';
+} from './screens/map.js?v=10';
 import {
   renderAdminConfigScreen,
   renderAddLocationScreen,
@@ -22,8 +22,8 @@ import {
   renderReviewScreen,
   renderConfirmPlacementScreen,
   renderCreatedSuccessMapScreen,
-} from './screens/create.js?v=9';
-import { renderAccountScreen } from './screens/account.js?v=9';
+} from './screens/create.js?v=10';
+import { renderAccountScreen } from './screens/account.js?v=10';
 
 const root = document.getElementById('app-root');
 const fileInput = document.getElementById('camera-file-input');
@@ -92,8 +92,10 @@ const mapCallbacks = {
   },
   onMoveDraft: (lngLat) => {
     state.draftBreadcrumb.lngLat = lngLat;
+    if (state.draftSteps[state.draftStepIndex]) {
+      state.draftSteps[state.draftStepIndex].lngLat = [...lngLat];
+    }
     syncMapbox(state, mapCallbacks, { forceCamera: false });
-    showToast('Breadcrumb pin moved', 1400);
   },
   onPlaceNewLocation: (lngLat) => {
     if (!state.newLocation.category) {
@@ -386,14 +388,17 @@ root.addEventListener('click', (e) => {
       if (state.role === 'admin') {
         navigate('admin-config', { createFlowMode: 'admin', modal: null });
       } else {
+        const initDraft = {
+          lngLat: defaultDraftLngLat('nike-lounge'),
+          photo: ASSETS.photoBlueLights,
+          instruction: '',
+        };
         navigate('create-map', {
           createFlowMode: 'crowdsource',
           adminSelectedDestId: 'nike-lounge',
-          draftBreadcrumb: {
-            lngLat: defaultDraftLngLat('nike-lounge'),
-            photo: ASSETS.photoBlueLights,
-            instruction: '',
-          },
+          draftBreadcrumb: initDraft,
+          draftSteps: [],
+          draftStepIndex: 0,
           modal: null,
         });
       }
@@ -607,20 +612,28 @@ root.addEventListener('click', (e) => {
       setState({ adminDestFilter: target.dataset.filter });
       break;
 
-    case 'admin-pick-dest':
+    case 'admin-pick-dest': {
+      const initDraft = {
+        lngLat: defaultDraftLngLat(target.dataset.dest),
+        photo: ASSETS.photoBlueLights,
+        instruction: '',
+      };
       navigate('create-map', {
         adminSelectedDestId: target.dataset.dest,
         createFlowMode: 'admin',
-        draftBreadcrumb: {
-          lngLat: defaultDraftLngLat(target.dataset.dest),
-          photo: ASSETS.photoBlueLights,
-          instruction: '',
-        },
+        draftBreadcrumb: initDraft,
+        draftSteps: [],
+        draftStepIndex: 0,
       });
       break;
+    }
 
     case 'create-map-back':
-      if (state.createFlowMode === 'admin') {
+      if (state.draftSteps.length > 0 && state.draftStepIndex >= state.draftSteps.length) {
+        state.draftStepIndex = state.draftSteps.length - 1;
+        state.draftBreadcrumb = state.draftSteps[state.draftStepIndex];
+        navigate('create-review');
+      } else if (state.createFlowMode === 'admin') {
         navigate('admin-destinations');
       } else {
         navigate('map');
@@ -639,27 +652,102 @@ root.addEventListener('click', (e) => {
       fileInput?.click();
       break;
 
-    case 'camera-capture':
+    case 'camera-capture': {
+      const dest = getDestination(state.adminSelectedDestId);
+      const captured = {
+        lngLat: [...(state.draftBreadcrumb.lngLat || defaultDraftLngLat(dest.id))],
+        photo: state.draftBreadcrumb.photo || ASSETS.photoBlueLights,
+        instruction: state.draftBreadcrumb.instruction || '',
+      };
+      if (state.draftStepIndex < state.draftSteps.length) {
+        state.draftSteps[state.draftStepIndex] = captured;
+      } else {
+        state.draftSteps.push(captured);
+        state.draftStepIndex = state.draftSteps.length - 1;
+      }
+      state.draftBreadcrumb = state.draftSteps[state.draftStepIndex];
       navigate('create-review');
       break;
+    }
 
     case 'review-back':
       navigate('create-camera');
       break;
 
+    case 'review-select-step': {
+      const nextIdx = Number(target.dataset.index) || 0;
+      if (state.draftSteps[nextIdx]) {
+        state.draftStepIndex = nextIdx;
+        state.draftBreadcrumb = state.draftSteps[nextIdx];
+        setState({});
+      }
+      break;
+    }
+
+    case 'review-prev':
+      if (state.draftStepIndex > 0) {
+        state.draftStepIndex -= 1;
+        state.draftBreadcrumb = state.draftSteps[state.draftStepIndex];
+        setState({});
+      } else {
+        navigate('create-camera');
+      }
+      break;
+
+    case 'review-add-step': {
+      const dest = getDestination(state.adminSelectedDestId);
+      const samplePhotos = [
+        ASSETS.photoBlueLights,
+        ASSETS.photoElevator,
+        ASSETS.photoWaterFountain,
+      ];
+      if (!state.draftSteps.length) {
+        state.draftSteps.push({ ...state.draftBreadcrumb });
+      }
+      const prevStep = state.draftSteps[state.draftStepIndex] || state.draftBreadcrumb;
+      if (!prevStep.instruction.trim()) {
+        prevStep.instruction = `The ${dest.name} is in the room with the glowing blue lights.`;
+      }
+      const nextStepNum = state.draftSteps.length;
+      const basePos = prevStep.lngLat || defaultDraftLngLat(dest.id);
+      const nextLngLat = [
+        Number((basePos[0] - 0.00022).toFixed(6)),
+        Number((basePos[1] - 0.00018).toFixed(6)),
+      ];
+      state.draftStepIndex = nextStepNum;
+      state.draftBreadcrumb = {
+        lngLat: nextLngLat,
+        photo: samplePhotos[nextStepNum % samplePhotos.length],
+        instruction: '',
+      };
+      navigate('create-map');
+      break;
+    }
+
     case 'review-fill-sample':
       state.draftBreadcrumb.instruction =
         'The Nike Lounge is in the room with the glowing blue lights.';
+      if (state.draftSteps[state.draftStepIndex]) {
+        state.draftSteps[state.draftStepIndex].instruction = state.draftBreadcrumb.instruction;
+      }
       setState({});
       break;
 
-    case 'review-preview':
-      if (!state.draftBreadcrumb.instruction.trim()) {
-        state.draftBreadcrumb.instruction =
-          'The Nike Lounge is in the room with the glowing blue lights.';
+    case 'review-preview': {
+      const dest = getDestination(state.adminSelectedDestId);
+      if (!state.draftSteps.length) {
+        state.draftSteps.push({ ...state.draftBreadcrumb });
+        state.draftStepIndex = 0;
       }
+      state.draftSteps.forEach((step) => {
+        if (!step.instruction || !step.instruction.trim()) {
+          step.instruction = `The ${dest.name} is in the room with the glowing blue lights.`;
+        }
+      });
+      state.draftBreadcrumb = state.draftSteps[state.draftStepIndex] || state.draftSteps[0];
       navigate('create-confirm');
       break;
+    }
 
     case 'confirm-back':
       navigate('create-review');
@@ -667,23 +755,35 @@ root.addEventListener('click', (e) => {
 
     case 'confirm-save': {
       const dest = getDestination(state.adminSelectedDestId);
-      const placedLngLat = state.draftBreadcrumb.lngLat || defaultDraftLngLat(dest.id);
-      const newCrumb = {
-        id: 'bc-custom-' + Date.now(),
-        lngLat: [...placedLngLat],
-        photo: state.draftBreadcrumb.photo || ASSETS.photoBlueLights,
-        instruction:
-          state.draftBreadcrumb.instruction.trim() ||
-          `Look for this landmark near ${dest.name}.`,
-      };
-      dest.breadcrumbs.push(newCrumb);
-      state.savedBreadcrumbsOnMap.push({
-        destId: dest.id,
-        lngLat: [...placedLngLat],
-        instruction: newCrumb.instruction,
+      const stepsToSave = state.draftSteps.length
+        ? state.draftSteps
+        : [state.draftBreadcrumb];
+      stepsToSave.forEach((step, idx) => {
+        const placedLngLat = step.lngLat || defaultDraftLngLat(dest.id);
+        const newCrumb = {
+          id: `bc-custom-${Date.now()}-${idx}`,
+          lngLat: [...placedLngLat],
+          photo: step.photo || ASSETS.photoBlueLights,
+          instruction:
+            (step.instruction || '').trim() ||
+            `Look for this landmark near ${dest.name}.`,
+        };
+        dest.breadcrumbs.push(newCrumb);
+        state.savedBreadcrumbsOnMap.push({
+          destId: dest.id,
+          lngLat: [...placedLngLat],
+          instruction: newCrumb.instruction,
+        });
       });
+      const savedCount = stepsToSave.length;
+      state.draftSteps = [];
+      state.draftStepIndex = 0;
       navigate('create-saved');
-      showToast(`Breadcrumb added to ${dest.name}!`);
+      showToast(
+        savedCount > 1
+          ? `${savedCount} breadcrumbs added to ${dest.name}!`
+          : `Breadcrumb added to ${dest.name}!`
+      );
       break;
     }
 
@@ -753,9 +853,8 @@ root.addEventListener('input', (e) => {
     state.newLocation.description = el.value;
   } else if (el.id === 'review-direction-input') {
     state.draftBreadcrumb.instruction = el.value;
-    const quickFill = root.querySelector('.review-quick-fill');
-    if (quickFill) {
-      quickFill.style.display = el.value.trim() ? 'none' : 'inline-block';
+    if (state.draftSteps[state.draftStepIndex]) {
+      state.draftSteps[state.draftStepIndex].instruction = el.value;
     }
   }
 });
@@ -889,12 +988,22 @@ document.getElementById('rail-sections')?.addEventListener('click', (e) => {
         adminSelectedDestId: 'nike-lounge',
       });
       break;
-    case 'create-review':
-      state.draftBreadcrumb.photo = ASSETS.photoBlueLights;
-      state.draftBreadcrumb.instruction =
-        'The Nike Lounge is in the room with the glowing blue lights.';
-      navigate('create-review', { role: 'admin', createFlowMode: 'admin' });
+    case 'create-review': {
+      const sampleStep = {
+        lngLat: defaultDraftLngLat('nike-lounge'),
+        photo: ASSETS.photoBlueLights,
+        instruction: 'The Nike Lounge is in the room with the glowing blue lights.',
+      };
+      navigate('create-review', {
+        role: 'admin',
+        createFlowMode: 'admin',
+        adminSelectedDestId: 'nike-lounge',
+        draftBreadcrumb: sampleStep,
+        draftSteps: [sampleStep],
+        draftStepIndex: 0,
+      });
       break;
+    }
     case 'create-confirm':
       navigate('create-confirm', {
         role: 'admin',

@@ -1,13 +1,13 @@
-import { ASSETS } from '../assets.js?v=9';
-import { CATEGORY_META, getActiveBreadcrumbs } from '../data.js?v=9';
-import { getLang } from '../i18n.js?v=9';
-import { state, getDestination } from '../state.js?v=9';
+import { ASSETS } from '../assets.js?v=10';
+import { CATEGORY_META, getActiveBreadcrumbs } from '../data.js?v=10';
+import { getLang } from '../i18n.js?v=10';
+import { state, getDestination } from '../state.js?v=10';
 import {
   renderStatusBar,
   renderSearchGlyph,
   renderNavBar,
   renderToggle,
-} from '../components.js?v=9';
+} from '../components.js?v=10';
 
 function renderRecenterButton(extraStyle = '') {
   return `

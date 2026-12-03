@@ -1,4 +1,4 @@
-import { ASSETS } from './assets.js?v=9';
+import { ASSETS } from './assets.js?v=10';
 import {
   CATEGORY_META,
   VILLAGE_CENTER,
@@ -6,8 +6,8 @@ import {
   VILLAGE_MAX_BOUNDS,
   UCLA_HILL_BOUNDARY,
   getActiveBreadcrumbs,
-} from './data.js?v=9';
-import { getDestination } from './state.js?v=9';
+} from './data.js?v=10';
+import { getDestination } from './state.js?v=10';
 
 const STORAGE_KEY = 'breadcrumbs_mapbox_token';
 
@@ -35,6 +35,7 @@ const MAP_SCREENS = new Set([
   'nav-active',
   'admin-add-location',
   'create-map',
+  'create-review',
   'create-confirm',
   'create-saved',
 ]);
@@ -616,8 +617,13 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
     return;
   }
 
-  // 3 & 4. CREATE BREADCRUMB PLACEMENT / CONFIRM / SAVED
-  if (state.screen === 'create-map' || state.screen === 'create-confirm' || state.screen === 'create-saved') {
+  // 3 & 4. CREATE BREADCRUMB PLACEMENT / REVIEW / CONFIRM / SAVED
+  if (
+    state.screen === 'create-map' ||
+    state.screen === 'create-review' ||
+    state.screen === 'create-confirm' ||
+    state.screen === 'create-saved'
+  ) {
     updateRouteLine(null);
     setPreviewDim(false);
     const dest = getDestination(state.adminSelectedDestId);
@@ -626,31 +632,74 @@ export function syncMapbox(state, callbacks = {}, { forceCamera = false } = {}) 
       dest.lngLat[1] + 0.00022,
     ];
 
-    addUserMarker([dest.lngLat[0] - 0.00025, dest.lngLat[1] + 0.00028], 30);
-    addDestinationMarker(dest, { selected: false, clickable: false });
+    if (state.screen === 'create-map' || state.screen === 'create-review') {
+      // Figma 292:3533 & 292:3351: User walks to breadcrumb spot beside destination
+      addUserMarker(draftLngLat, 30);
+      addDestinationMarker(dest, { selected: false, clickable: false });
 
-    if (state.screen === 'create-saved') {
-      addBreadcrumbMarker(draftLngLat, { savedSmall: true, title: 'Saved breadcrumb' });
-    } else {
-      addBreadcrumbMarker(draftLngLat, {
-        draft: true,
-        title: 'Drag or tap map to place breadcrumb',
-        onDragEnd: (pos) => callbacks.onMoveDraft?.(pos),
+      // Show previously captured multi-step breadcrumbs if adding another step
+      (state.draftSteps || []).forEach((step, idx) => {
+        if (state.screen === 'create-map' && idx === state.draftStepIndex) return;
+        if (step.lngLat) {
+          addBreadcrumbMarker(step.lngLat, {
+            savedSmall: true,
+            title: `Step ${idx + 1}`,
+          });
+        }
       });
+    } else if (state.screen === 'create-confirm') {
+      // Figma 292:3555: Zoomed map with user cone, destination pin, and white-bordered gold square
+      const stepsToPreview =
+        state.draftSteps && state.draftSteps.length
+          ? state.draftSteps
+          : [state.draftBreadcrumb];
+      const activeStep =
+        stepsToPreview[
+          Math.max(0, Math.min(state.draftStepIndex, stepsToPreview.length - 1))
+        ] || state.draftBreadcrumb;
+      const focusLngLat = activeStep.lngLat || draftLngLat;
+
+      addUserMarker([focusLngLat[0] - 0.00012, focusLngLat[1] + 0.00014], -45);
+      addDestinationMarker(dest, { selected: false, clickable: false });
+
+      stepsToPreview.forEach((step, idx) => {
+        const pos = step.lngLat || draftLngLat;
+        const isCurrent = idx === state.draftStepIndex || stepsToPreview.length === 1;
+        addBreadcrumbMarker(pos, {
+          draft: isCurrent,
+          savedSmall: !isCurrent,
+          title: isCurrent ? 'Drag or tap map to adjust breadcrumb' : `Step ${idx + 1}`,
+          onDragEnd: isCurrent ? (newPos) => callbacks.onMoveDraft?.(newPos) : undefined,
+        });
+      });
+    } else {
+      addUserMarker([draftLngLat[0] - 0.00015, draftLngLat[1] + 0.00018], 30);
+      addDestinationMarker(dest, { selected: false, clickable: false });
+      addBreadcrumbMarker(draftLngLat, { savedSmall: true, title: 'Saved breadcrumb' });
     }
 
-    const camKey = `${state.screen}:${dest.id}`;
+    const camKey = `${state.screen}:${dest.id}:${state.draftStepIndex}`;
     if (forceCamera || camKey !== lastCameraKey) {
       lastCameraKey = camKey;
-      const targetZoom = state.screen === 'create-confirm' ? 18.25 : 16.95;
-      map.flyTo({
-        center: draftLngLat,
-        zoom: targetZoom,
-        bearing: state.screen === 'create-confirm' ? -20 : 0,
-        pitch: 0,
-        padding: scaledPadding(110, 110, 20, 20),
-        duration: 600,
-      });
+      if (state.screen === 'create-confirm') {
+        map.flyTo({
+          center: draftLngLat,
+          zoom: 18.25,
+          bearing: -20,
+          pitch: 0,
+          padding: scaledPadding(90, 120, 20, 20),
+          duration: 600,
+        });
+      } else {
+        map.flyTo({
+          center: VILLAGE_CENTER,
+          zoom: 15.65,
+          bearing: 0,
+          pitch: 0,
+          padding: scaledPadding(110, 100, 10, 10),
+          duration: 600,
+        });
+      }
     }
   }
 }

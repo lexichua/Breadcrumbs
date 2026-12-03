@@ -1,5 +1,5 @@
-import { INITIAL_DESTINATIONS } from './data.js?v=9';
-import { ASSETS } from './assets.js?v=9';
+import { INITIAL_DESTINATIONS } from './data.js?v=10';
+import { ASSETS } from './assets.js?v=10';
 
 export const state = {
   // Active screen ID
@@ -47,6 +47,8 @@ export const state = {
     photo: ASSETS.photoBlueLights,
     instruction: '',
   },
+  draftSteps: [], // multi-step breadcrumbs captured during Create flow
+  draftStepIndex: 0,
   savedBreadcrumbsOnMap: [], // newly confirmed breadcrumbs shown on map
 
   // Admin Add Map Location Flow (Figma 200:7219 / 292:5293 / 292:5216)
